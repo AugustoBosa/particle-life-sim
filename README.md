@@ -1,4 +1,6 @@
-# Particle Life Sim
+# Particle Life Sim: simulador de vida artificial online
+
+> **In English:** Free online Particle Life simulator in 2D and 3D. Up to 8 particle colors attract or repel each other through an editable rule matrix, and life-like emergent patterns appear. Presets, shareable links, mobile support. Runs in the browser.
 
 Simulador de *particle life* no navegador, em 2D e 3D. Partículas de até 8 cores se atraem ou se
 repelem segundo uma matriz de regras, e disso surgem padrões que parecem vivos.
