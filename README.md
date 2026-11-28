@@ -1,41 +1,38 @@
-# Particle Life Sim: simulador de vida artificial online
+# Particle Life Sim: artificial life simulator online
+[![en](https://img.shields.io/badge/lang-en-red.svg)](README.md) [![pt-br](https://img.shields.io/badge/lang-pt--br-green.svg)](README.pt-br.md)
 
-> **In English:** Free online Particle Life simulator in 2D and 3D. Up to 8 particle colors attract or repel each other through an editable rule matrix, and life-like emergent patterns appear. Presets, shareable links, mobile support. Runs in the browser.
+*Particle life* simulator in the browser, in 2D and 3D. Particles of up to 8 colors attract or repel each other according to a rule matrix, and life-like patterns emerge.
 
-Simulador de *particle life* no navegador, em 2D e 3D. Partículas de até 8 cores se atraem ou se
-repelem segundo uma matriz de regras, e disso surgem padrões que parecem vivos.
+> **Status:** on hold. Open items are in [docs/brainstorm.md › Em aberto](docs/brainstorm.md#em-aberto-para-retomar) (Portuguese).
 
-> **Status:** em stand-by. O que ficou pendente está em [docs/brainstorm.md › Em aberto](docs/brainstorm.md#em-aberto-para-retomar).
+**Open:** https://augustobosa.github.io/particle-life-sim/ · **3D:** https://augustobosa.github.io/particle-life-sim/?3d
 
-**Abrir:** https://augustobosa.github.io/particle-life-sim/ · **3D:** https://augustobosa.github.io/particle-life-sim/?3d
+## How to use
 
-## Como usar
+- **Matrix** (top left; bottom on mobile): row = color that reacts, column = color that influences. Green attracts, red repels.
+  - Click: +0.2. Right click: −0.2.
+  - On mobile, turn on **"toque diminui"** (tap decreases) in the panel so a tap subtracts 0.2.
+- **"Particle Life" panel** (top right; starts closed on mobile):
 
-- **Matriz** (canto superior esquerdo; no celular, inferior): linha = cor que reage, coluna = cor que
-  influencia. Verde atrai, vermelho repele.
-  - Clique: +0.2. Botão direito: −0.2.
-  - No celular, ligue **"toque diminui"** no painel para o toque tirar 0.2.
-- **Painel "Particle Life"** (canto superior direito; no celular começa fechado):
-
-| Controle | O que faz |
+| Control | What it does |
 |---|---|
-| partículas | quantidade (reinicia a simulação) |
-| cores | 2 a 8 (reinicia e sorteia nova matriz) |
-| raio | alcance da interação |
-| atrito (meia-vida) | quanto tempo as partículas levam para perder metade da velocidade |
-| força | intensidade das forças |
-| rastro | 0 = sem cauda; até 0.9 = cauda longa |
-| brilho | sobreposições ficam mais claras |
-| toque diminui | toque/clique na matriz tira em vez de somar |
-| pausar / passo | congela / avança um passo |
-| resetar | novas posições, mesma matriz |
-| randomizar matriz | sorteia outra matriz |
-| preset | aglomerados, cobras ou órbitas |
-| copiar link | grava a configuração na URL e copia; quem abrir vê o mesmo padrão |
+| partículas (particles) | amount (restarts the simulation) |
+| cores (colors) | 2 to 8 (restarts and draws a new matrix) |
+| raio (radius) | interaction range |
+| atrito (meia-vida) (friction, half-life) | how long particles take to lose half their speed |
+| força (force) | strength of the forces |
+| rastro (trail) | 0 = no tail; up to 0.9 = long tail |
+| brilho (glow) | overlaps get brighter |
+| toque diminui (tap decreases) | tapping/clicking the matrix subtracts instead of adding |
+| pausar / passo (pause / step) | freeze / advance one step |
+| resetar (reset) | new positions, same matrix |
+| randomizar matriz (randomize matrix) | draws another matrix |
+| preset | clusters, snakes or orbits |
+| copiar link (copy link) | stores the settings in the URL and copies it; whoever opens it sees the same pattern |
 
-- **3D:** link "3D →" no canto inferior direito. Arrastar gira, scroll ou pinça dá zoom.
+- **3D:** "3D →" link in the bottom right corner. Drag to rotate, scroll or pinch to zoom.
 
-## Rodar local
+## Run locally
 
 ```bash
 npm install
@@ -43,21 +40,17 @@ npm run dev
 npm test
 ```
 
-## Publicar
+## Deploy
 
-Push na `main` deveria rodar `.github/workflows/deploy.yml`, mas neste repo o push não está
-disparando o workflow (causa desconhecida, ver [docs/brainstorm.md](docs/brainstorm.md)).
-Depois do push, publique na mão:
+Pushing to `main` should run `.github/workflows/deploy.yml`, but in this repo the push is not triggering the workflow (unknown cause, see [docs/brainstorm.md](docs/brainstorm.md)). After pushing, deploy by hand:
 
 ```bash
 npm run deploy
 ```
 
-Configuração única no GitHub (já feita): Settings → Pages → Source = **GitHub Actions**.
+One-time GitHub setup (already done): Settings → Pages → Source = **GitHub Actions**.
 
-## Documentação
+## Documentation (Portuguese)
 
-- [docs/brainstorm.md](docs/brainstorm.md): spec, decisões, física, estado atual, problemas conhecidos e histórico.
-- [docs/superpowers/plans/](docs/superpowers/plans/): planos de implementação do 2D e do 3D.
-
-Stack: Vite, Three.js, lil-gui. Física em JS puro na CPU, com grid espacial.
+- [docs/brainstorm.md](docs/brainstorm.md): spec, decisions, physics, current state, known issues and history.
+- [docs/superpowers/plans/](docs/superpowers/plans/): implementation plans for 2D and 3D.
