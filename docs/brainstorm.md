@@ -138,7 +138,6 @@ A verificação foi feita no painel do navegador do app, que ficava oculto e pau
 4. Contador de FPS e screenshot.
 5. VR/WebXR.
 6. Mais presets (ex.: "Cadeias", "Anéis"), cada um com assinatura no teste de comportamento.
-6. Mais presets (ex.: "Cadeias", "Anéis"), cada um com assinatura no teste de comportamento.
 
 ### Polimento pequeno (das revisões de código; nada quebrado)
 1. Slider de partículas vai até 20k, mas acima de ~5k a simulação fica lenta.
