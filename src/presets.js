@@ -5,16 +5,16 @@ const next = (i, j, n, d = 1) => j === (i + d) % n;
 export const PRESETS = {
   // cada cor gruda na própria cor e foge das outras
   aglomerados: (n) => build(n, (i, j) => (i === j ? 1 : -0.4)),
-  // cada cor segue a próxima: filas que serpenteiam
-  cobras: (n) => build(n, (i, j) => (i === j ? 0.6 : next(i, j, n) ? 0.8 : 0)),
-  // atrai a próxima, repele a anterior: grupos girando
-  orbitas: (n) => build(n, (i, j) => (next(i, j, n) ? 1 : next(j, i, n) ? -1 : 0)),
-  // persegue a próxima, que foge dela
-  caca: (n) => build(n, (i, j) => (i === j ? 0.2 : next(i, j, n) ? 0.9 : next(j, i, n) ? -0.7 : 0)),
+  // cada cor gruda em si e na próxima: filas que serpenteiam
+  cobras: (n) => build(n, (i, j) => (i === j ? 0.9 : next(i, j, n) ? 0.4 : next(j, i, n) ? 0.1 : -0.3)),
+  // gruda em si, atrai a próxima e repele a anterior: grupos compactos girando
+  orbitas: (n) => build(n, (i, j) => (i === j ? 0.8 : next(i, j, n) ? 0.6 : next(j, i, n) ? -0.6 : 0)),
+  // persegue forte a próxima e foge pouco da anterior: grupos alongados em movimento
+  caca: (n) => build(n, (i, j) => (i === j ? 0.1 : next(i, j, n) ? 1 : next(j, i, n) ? -0.3 : 0)),
   // núcleo de uma cor envolvido por uma camada da próxima
-  celulas: (n) => build(n, (i, j) => (i === j ? 0.9 : next(i, j, n) ? 0.4 : next(j, i, n) ? 0.1 : -0.3)),
-  // atrai a próxima e repele a seguinte: redemoinhos
-  espirais: (n) => build(n, (i, j) => (i === j ? -0.1 : next(i, j, n) ? 0.7 : next(i, j, n, 2) ? -0.5 : 0.05)),
+  celulas: (n) => build(n, (i, j) => (i === j ? 1 : next(i, j, n) ? 0.5 : next(j, i, n) ? -0.5 : 0)),
+  // cada cor segue a próxima: grupos que giram como cataventos
+  espirais: (n) => build(n, (i, j) => (i === j ? 0.6 : next(i, j, n) ? 0.8 : 0)),
   // regras simétricas (i→j = j→i): estruturas que param e se cristalizam
   cristais: (n) => {
     const m = build(n, () => 0);

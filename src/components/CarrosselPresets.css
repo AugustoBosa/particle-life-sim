@@ -1,8 +1,11 @@
 .carrossel { display: grid; gap: 10px; }
-.carrossel-trilho { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 8px) / 2); gap: 8px;
-  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.carrossel-trilho { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: 8px; padding-inline: 24%;
+  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+  /* o cartão central fica inteiro; os vizinhos somem ao chegar na borda */
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 18%, #000 82%, transparent 100%); }
 .carrossel-trilho::-webkit-scrollbar { display: none; }
-.carrossel-item { position: relative; min-width: 0; scroll-snap-align: start; }
+.carrossel-item { position: relative; min-width: 0; scroll-snap-align: center; }
 
 .carrossel-cartao { display: grid; width: 100%; padding: 0; overflow: hidden; background: var(--bg); border: 1px solid var(--border);
   border-radius: 12px; color: var(--text); font: 600 12px var(--font); text-align: left; cursor: pointer; }
@@ -19,6 +22,6 @@
 .carrossel-item:focus-within .carrossel-regras { opacity: 1; }
 .carrossel-regras .fiacao { width: 100%; height: 100%; }
 
-.carrossel-nav { display: flex; justify-content: flex-end; gap: 8px; }
+.carrossel-nav { display: flex; justify-content: center; gap: 8px; }
 .carrossel-seta { width: 44px; padding: 0; }
 .carrossel-seta:disabled { opacity: 0.35; }

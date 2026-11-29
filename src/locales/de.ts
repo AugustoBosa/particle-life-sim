@@ -64,7 +64,7 @@ const catalogo: Record<string, string> = {
   "orange": "Orange",
   "white": "Weiß",
   "Each color sticks to itself and runs from the others.": "Jede Farbe klumpt mit sich selbst und flieht vor den anderen.",
-  "Each color follows the next, and the rows wind around.": "Jede Farbe folgt der nächsten, und die Reihen winden sich.",
+  "Each color sticks to itself and the next, and the rows wind around.": "Jede Farbe haftet an sich selbst und an der nächsten, und die Reihen schlängeln sich.",
   "Each color attracts the next and repels the previous: the groups spin.": "Jede Farbe zieht die nächste an und stößt die vorherige ab: Die Gruppen drehen sich.",
   "What is Particle Life": "Was ist Particle Life?",
   "A game of local rules. Each particle only senses the neighbors close to it and applies one simple rule to them. What shows up at large scale, like clusters, snakes and orbits, is emergence: nobody programmed those patterns, they appear on their own.": "Ein Spiel mit lokalen Regeln. Jedes Teilchen nimmt nur seine nahen Nachbarn wahr und wendet eine einfache Regel auf sie an. Was im großen Maßstab entsteht, etwa Cluster, Schlangen und Umlaufbahnen, ist Emergenz: Niemand hat diese Muster programmiert, sie entstehen von selbst.",
@@ -123,6 +123,7 @@ const catalogo: Record<string, string> = {
   "Presets": "Voreinstellungen",
   "Drag to rotate · scroll to zoom": "Ziehen zum Drehen · Scrollen zum Zoomen",
   "Camera": "Kamera",
+  "Row reacts to column": "Zeile reagiert auf Spalte",
 }
 
 export default catalogo

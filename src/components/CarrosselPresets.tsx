@@ -42,16 +42,13 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
     setBorda({ inicio: t.scrollLeft < 4, fim: t.scrollLeft + t.clientWidth >= t.scrollWidth - 4 })
   }
 
-  // rola até o próximo/anterior cartão (offsetLeft: o trilho é o offsetParent dos cartões)
+  // um passo = largura de um cartão + vão; o snap deixa o cartão no centro
   const passo = (dir: 1 | -1) => {
     const t = trilho.current
-    if (!t) return
-    const itens = Array.from(t.children) as HTMLElement[]
-    const alvo =
-      dir > 0
-        ? itens.find((el) => el.offsetLeft > t.scrollLeft + 4)
-        : itens.filter((el) => el.offsetLeft < t.scrollLeft - 4).at(-1)
-    if (alvo) t.scrollTo({ left: alvo.offsetLeft, behavior: 'smooth' })
+    const item = t?.firstElementChild as HTMLElement | undefined
+    if (!t || !item) return
+    const largura = item.offsetWidth + 8
+    t.scrollTo({ left: (Math.round(t.scrollLeft / largura) + dir) * largura, behavior: 'smooth' })
   }
 
   return (
@@ -61,7 +58,15 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
           const nome = NOME[k]()
           return (
             <div className="carrossel-item" key={k}>
-              <button type="button" className="carrossel-cartao" aria-pressed={ativo === k} onClick={() => aplicar(k)}>
+              <button
+                type="button"
+                className="carrossel-cartao"
+                aria-pressed={ativo === k}
+                onClick={(e) => {
+                  aplicar(k)
+                  e.currentTarget.parentElement?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+                }}
+              >
                 <span className="carrossel-vista">
                   <MiniSim
                     matrix={matrizes[k]}

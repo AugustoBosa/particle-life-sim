@@ -15,7 +15,7 @@ type Props = {
   onFix: (i: number, j: number, valor: number) => void
 }
 
-const fundo = (v: number) => {
+export const fundo = (v: number) => {
   if (Math.abs(v) < 0.005) return undefined
   const pct = Math.round(Math.max(Math.abs(v), 0.12) * 100)
   return `color-mix(in srgb, ${v > 0 ? ATRAI : REPELE} ${pct}%, transparent)`
@@ -26,6 +26,30 @@ const rotulo = (i: number, j: number, v: number) =>
 
 function Bolinha({ cor }: { cor: number }) {
   return <span className="quadro-bolinha" style={{ background: CORES[cor] }} aria-hidden="true" />
+}
+
+// Versão só de leitura, para explicar: a mesma regra da fiação, em tabela.
+export function MiniTabela({ matrix: M, colors: n }: { matrix: ArrayLike<number>; colors: number }) {
+  const idx = Array.from({ length: n }, (_, k) => k)
+  return (
+    <figure className="quadro-mini" style={{ "--n": n } as CSSProperties}>
+      <div className="quadro-grade" style={{ '--n': n } as CSSProperties} role="img" aria-label={tr('Tabela de regras', 'Rules table')}>
+        <span />
+        {idx.map((j) => (
+          <Bolinha key={`c${j}`} cor={j} />
+        ))}
+        {idx.map((i) => (
+          <Fragment key={`l${i}`}>
+            <Bolinha cor={i} />
+            {idx.map((j) => (
+              <span key={j} className="quadro-celula quadro-celula-ro" style={{ background: fundo(M[i * n + j]) }} />
+            ))}
+          </Fragment>
+        ))}
+      </div>
+      <figcaption>{tr('Linha reage à coluna', 'Row reacts to column')}</figcaption>
+    </figure>
+  )
 }
 
 export function QuadroForcas({ matrix: M, colors: n, subtract, onEdit, onFix }: Props) {

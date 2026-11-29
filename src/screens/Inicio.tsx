@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Shuffle } from 'lucide-react'
 import { Fiacao } from '../components/Fiacao'
+import { MiniTabela } from '../components/QuadroForcas'
 import { MiniSim } from '../components/MiniSim'
 import { PRESETS } from '../presets.js'
 import { randomMatrix } from '../physics.js'
@@ -51,6 +52,7 @@ export function Inicio() {
 
       <div className="inicio-caixa">
         <Fiacao matrix={matriz} colors={N} editable animate onEdit={editar} onInfo={setLeitura} className="inicio-fiacao" />
+        <MiniTabela matrix={matriz} colors={N} />
         <p className="inicio-leitura" aria-live="polite">
           {leitura || tr('Passe o cursor numa cor. Clique num fio para mudar a regra.', 'Hover over a color. Click a wire to change the rule.')}
         </p>

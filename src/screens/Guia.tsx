@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Fiacao } from '../components/Fiacao'
+import { MiniTabela } from '../components/QuadroForcas'
 import { ForcaDistancia } from '../components/ForcaDistancia'
 import { MiniSim } from '../components/MiniSim'
 import { num, tr } from '../i18n'
@@ -16,7 +17,7 @@ export function Guia() {
   const nomes = [tr('Aglomerados', 'Clusters'), tr('Cobras', 'Snakes'), tr('Órbitas', 'Orbits')]
   const dicas = [
     tr('Cada cor gruda na própria cor e foge das outras.', 'Each color sticks to itself and runs from the others.'),
-    tr('Cada cor segue a próxima, e as filas serpenteiam.', 'Each color follows the next, and the rows wind around.'),
+    tr('Cada cor gruda em si e na próxima, e as filas serpenteiam.', 'Each color sticks to itself and the next, and the rows wind around.'),
     tr('Cada cor atrai a próxima e repele a anterior: os grupos giram.', 'Each color attracts the next and repels the previous: the groups spin.'),
   ]
 
@@ -51,6 +52,7 @@ export function Guia() {
           </figure>
           <div className="guia-fiacao">
             <Fiacao matrix={M_CORES} colors={3} />
+            <MiniTabela matrix={M_CORES} colors={3} />
           </div>
         </div>
       </article>
@@ -74,6 +76,7 @@ export function Guia() {
           </figure>
           <div className="guia-fiacao">
             <Fiacao matrix={M_TABELA} colors={3} />
+            <MiniTabela matrix={M_TABELA} colors={3} />
           </div>
         </div>
       </article>
@@ -127,6 +130,7 @@ export function Guia() {
           </figure>
           <div className="guia-fiacao">
             <Fiacao matrix={M_PADROES[padrao]} colors={4} />
+            <MiniTabela matrix={M_PADROES[padrao]} colors={4} />
           </div>
         </div>
       </article>

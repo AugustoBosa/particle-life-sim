@@ -24,3 +24,7 @@
   color: var(--text); font: 600 13px var(--font); font-variant-numeric: tabular-nums; text-align: center; }
 .quadro-campo:hover { border-color: var(--muted); }
 .quadro-campo.forte { color: var(--on-accent); }
+
+.quadro-mini { margin: 8px auto 0; display: grid; gap: 6px; width: min(100%, calc(var(--n) * 30px + 16px)); }
+.quadro-mini figcaption { color: var(--muted); font-size: 12px; text-align: center; }
+.quadro-celula-ro { display: block; cursor: default; }
