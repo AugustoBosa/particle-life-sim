@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ChevronDown, Link2, Move3d, Pause, Play, RotateCcw, Shuffle, StepForward } from 'lucide-react'
+import { ChevronDown, Link2, Move3d, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Shuffle, StepForward } from 'lucide-react'
 import { num, tr } from '../i18n'
 import { Fiacao } from '../components/Fiacao'
 import { QuadroForcas } from '../components/QuadroForcas'
@@ -63,7 +63,8 @@ export function Simulador() {
   const [presetAtual, setPresetAtual] = useState<PresetNome | null>(null)
   const [info, setInfo] = useState('')
   const [aviso, setAviso] = useState('')
-  const [gaveta, setGaveta] = useState(false)
+  const [gaveta, setGaveta] = useState(false) // celular: gaveta inferior
+  const [recolhido, setRecolhido] = useState(false) // desktop: painel escondido à direita
   const timerAviso = useRef(0)
 
   const aplicarPreset = (nome: PresetNome, semente?: number) => {
@@ -137,6 +138,26 @@ export function Simulador() {
           d: dims === 3 ? '3D' : '2D',
         })}
       </p>
+      {/* 2D ↔ 3D recarrega a página (o renderer é outro) */}
+      <nav className="sim-modo" aria-label={tr('Modo de visualização', 'View mode')}>
+        <a href={location.pathname + '#/sim'} aria-current={dims === 2 ? 'page' : undefined}>
+          2D
+        </a>
+        <a href={location.pathname + '?3d#/sim'} aria-current={dims === 3 ? 'page' : undefined}>
+          3D
+        </a>
+      </nav>
+      <button
+        type="button"
+        className={`btn btn-fantasma sim-recolher${recolhido ? ' recolhido' : ''}`}
+        aria-expanded={!recolhido}
+        aria-controls="sim-painel"
+        aria-label={recolhido ? tr('Mostrar painel', 'Show panel') : tr('Esconder painel', 'Hide panel')}
+        title={recolhido ? tr('Mostrar painel', 'Show panel') : tr('Esconder painel', 'Hide panel')}
+        onClick={() => setRecolhido((r) => !r)}
+      >
+        {recolhido ? <PanelRightOpen className="ico" aria-hidden="true" /> : <PanelRightClose className="ico" aria-hidden="true" />}
+      </button>
       {dims === 3 && (
         <div className="sim-camera">
           <span>{tr('Arraste para girar · role para aproximar', 'Drag to rotate · scroll to zoom')}</span>
@@ -150,7 +171,7 @@ export function Simulador() {
         {aviso}
       </div>
 
-      <aside className={`sim-painel${gaveta ? ' aberta' : ''}`} aria-label={tr('Controles do simulador', 'Simulator controls')}>
+      <aside id="sim-painel" className={`sim-painel${gaveta ? ' aberta' : ''}${recolhido ? ' recolhido' : ''}`} inert={recolhido || undefined} aria-label={tr('Controles do simulador', 'Simulator controls')}>
         <button type="button" className="sim-alca" aria-expanded={gaveta} aria-controls="sim-corpo" onClick={() => setGaveta((g) => !g)}>
           <span className="sim-alca-grip" aria-hidden="true" />
           <span>{tr('Controles', 'Controls')}</span>

@@ -137,6 +137,9 @@ const catalogo: Record<string, string> = {
   "Restore": "Ripristina",
   "Ready-made behaviors": "Comportamenti pronti",
   "carousel": "carosello",
+  "View mode": "Modalità di visualizzazione",
+  "Show panel": "Mostra pannello",
+  "Hide panel": "Nascondi pannello",
 }
 
 export default catalogo

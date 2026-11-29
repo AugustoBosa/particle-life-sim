@@ -1,15 +1,16 @@
 # Graph Report - particle_life_sim  (2026-11-29)
 
 ## Corpus Check
-- cluster-only mode — file stats not available
+- 40 files · ~22,486 words
+- Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 265 nodes · 475 edges · 14 communities (12 shown, 2 thin omitted)
+- 265 nodes · 473 edges · 14 communities (12 shown, 2 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `77ad347d`
+- Built from commit: `66ef0377`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -43,14 +44,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `App()` --calls--> `tr()`  [EXTRACTED]
   src/App.tsx → src/i18n.ts
+- `CarrosselPresets()` --calls--> `tr()`  [EXTRACTED]
+  src/components/CarrosselPresets.tsx → src/i18n.ts
 - `SeletorIdioma()` --calls--> `tr()`  [EXTRACTED]
   src/components/SeletorIdioma.tsx → src/i18n.ts
 - `Inicio()` --calls--> `clamp1()`  [EXTRACTED]
   src/screens/Inicio.tsx → src/cores.ts
-- `Simulador()` --calls--> `num()`  [EXTRACTED]
-  src/screens/Simulador.tsx → src/i18n.ts
-- `CarrosselPresets()` --calls--> `tr()`  [EXTRACTED]
-  src/components/CarrosselPresets.tsx → src/i18n.ts
+- `Inicio()` --calls--> `tr()`  [EXTRACTED]
+  src/screens/Inicio.tsx → src/i18n.ts
 
 ## Import Cycles
 - None detected.
@@ -102,7 +103,7 @@ Cohesion: 0.60
 Nodes (5): lembrada(), lembrar(), nomeChave(), Props, Secao()
 
 ## Knowledge Gaps
-- **107 isolated node(s):** `Tela`, `Props`, `Props`, `Props`, `Props` (+102 more)
+- **107 isolated node(s):** `name`, `private`, `type`, `dev`, `build` (+102 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -110,12 +111,12 @@ Nodes (5): lembrada(), lembrar(), nomeChave(), Props, Secao()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `tr()` connect `tr` to `i18n.ts`, `presets.behavior.test.js`, `useSimulador.ts`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
 - **Why does `Particle Life Sim — Spec e registro do projeto` connect `Particle Life Sim — Spec e registro do projeto` to `Product`?**
   _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **Why does `PRESETS` connect `useSimulador.ts` to `tr`, `presets.behavior.test.js`?**
   _High betweenness centrality (0.017) - this node is a cross-community bridge._
-- **What connects `Tela`, `Props`, `Props` to the rest of the system?**
+- **What connects `name`, `private`, `type` to the rest of the system?**
   _107 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Product` be split into smaller, more focused modules?**
   _Cohesion score 0.06439393939393939 - nodes in this community are weakly interconnected._

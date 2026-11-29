@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Box, Orbit } from 'lucide-react'
+import { Orbit } from 'lucide-react'
 import { tr } from './i18n'
 import { SeletorIdioma } from './components/SeletorIdioma'
 import { Inicio } from './screens/Inicio'
 import { Guia } from './screens/Guia'
 import { Simulador } from './screens/Simulador'
-import { dims } from './useSimulador'
 
 export type Tela = 'inicio' | 'guia' | 'sim'
 
@@ -38,8 +37,6 @@ export function App() {
     ['guia', tr('Como funciona', 'How it works')],
     ['sim', tr('Simulador', 'Simulator')],
   ]
-  // 2D ↔ 3D recarrega a página (o renderer é outro); mantém a configuração do link
-  const outroModo = (dims === 3 ? location.pathname : location.pathname + '?3d') + '#/sim'
 
   return (
     <>
@@ -56,10 +53,6 @@ export function App() {
           ))}
         </nav>
         <div className="nav-ferramentas">
-          <a className="nav-botao" href={outroModo} title={dims === 3 ? tr('Voltar para 2D', 'Back to 2D') : tr('Abrir em 3D', 'Open in 3D')}>
-            <Box className="ico" aria-hidden="true" />
-            {dims === 3 ? '2D' : '3D'}
-          </a>
           <SeletorIdioma />
         </div>
       </header>
