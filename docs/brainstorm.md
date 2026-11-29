@@ -100,14 +100,15 @@ particle_life_sim/
 | 2D: 5k partículas a ≥ 50 FPS | ✅ física ≈ 11 ms/passo no navegador |
 | 3D: 5k partículas a ≥ 50 FPS | ✅ física ≈ 9.7 ms/passo |
 | `npm test` passa | ✅ 9/9 |
-| push na `main` publica sozinho | ⚠️ não — ver "Problemas conhecidos" |
+| push na `main` publica sozinho | ➖ não; decisão: deploy manual (`npm run deploy`) |
 
 O critério original de 10k partículas a ≥ 50 FPS no 2D foi rebaixado para 5k em 2026-10-31:
 no navegador, 10k gastam 44–82 ms/passo (varia com a matriz). 10k fica para a fase GPU.
 
 ## Problemas conhecidos
 
-- **Push não dispara o deploy.** O GitHub registra o push, o workflow está ativo e o YAML é válido,
+- **Deploy é manual (decisão do usuário, 2026-11-29).** Depois do push, rodar `npm run deploy`. Causa de o push não disparar o workflow segue desconhecida; não vale investigar.
+  Histórico: **Push não dispara o deploy.** O GitHub registra o push, o workflow está ativo e o YAML é válido,
   mas nenhum run com `event=push` é criado (testado 3×, inclusive com a credencial do `gh`).
   O disparo manual funciona. Contorno: `npm run deploy` depois do push. O repo `trebuchet`, com
   workflow quase igual, disparava por push até 2026-10-27. Se ele também parar, o problema é da conta.
@@ -118,10 +119,7 @@ no navegador, 10k gastam 44–82 ms/passo (varia com a matriz). 10k fica para a 
 ## Em aberto (para retomar)
 
 ### Problemas sem resolver
-1. **Deploy automático não funciona** (ver "Problemas conhecidos"). Teste pendente: dar push no repo
-   `trebuchet` e ver se a aba Actions roda sozinha. Se não rodar, o problema é da conta (abrir chamado
-   no suporte do GitHub). Se rodar, o problema é só deste repo.
-2. **10k partículas abaixo de 50 FPS no 2D** (44–82 ms/passo). Critério rebaixado para 5k; 10k depende da fase GPU.
+1. **10k partículas abaixo de 50 FPS no 2D** (44–82 ms/passo). Critério rebaixado para 5k; 10k depende da fase GPU.
 
 ### Nunca verificado em navegador visível
 A verificação foi feita no painel do navegador do app, que ficava oculto e pausava o `requestAnimationFrame`.

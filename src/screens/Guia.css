@@ -24,8 +24,9 @@
 .guia-fiacao { display: flex; flex-direction: column; align-items: center; gap: 6px; height: var(--h); padding: 8px; border: 1px solid var(--border);
   border-radius: 14px; background: var(--surface-solid); min-width: 0; overflow: hidden; }
 .guia-fiacao .fiacao { flex: 1 1 0; min-height: 0; height: 0; width: 100%; }
-.guia-fiacao .quadro-mini { flex: none; margin: 0; width: min(100%, calc(var(--n) * 22px + 16px)); }
-.guia-fiacao .quadro-mini figcaption { font-size: 11px; }
+.guia-fiacao .quadro-mini { flex: none; margin: 0; width: min(100%, calc(var(--n) * 16px + 12px)); } /* células de 12px: tabela com 60-76px de altura */
+.guia-fiacao .quadro-mini figcaption { display: none; } /* libera altura para a fiação */
+.guia-fiacao .fiacao .no text { font-size: 36px; } /* 1201px+: ~11,5px na tela */
 
 .guia-fecho { padding: 56px var(--gutter); border-top: 1px solid var(--border); display: grid; gap: 16px; justify-items: start; }
 .guia-fecho p { font-size: 1.1rem; color: var(--muted); }
@@ -36,4 +37,10 @@
   .guia-vis { grid-template-columns: minmax(0, 1fr); }
   .guia-intro { padding: 36px var(--gutter) 28px; }
   .guia-fecho { padding: 40px var(--gutter); }
+}
+
+/* até 1200px: sim e fiação empilhados, para a fiação ter largura e os rótulos não cortarem */
+@media (max-width: 1200px) {
+  .guia-vis { grid-template-columns: minmax(0, 1fr); }
+  .guia-fiacao .fiacao .no text { font-size: 55px; } /* ~11-12px na tela */
 }

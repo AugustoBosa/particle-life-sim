@@ -124,6 +124,14 @@ const catalogo: Record<string, string> = {
   "Drag to rotate · scroll to zoom": "Trascina per ruotare · scorri per ingrandire",
   "Camera": "Fotocamera",
   "Row reacts to column": "La riga reagisce alla colonna",
+  "Colors gather in blobs": "I colori si raccolgono in grumi",
+  "Rows that wind around": "File che serpeggiano",
+  "Compact groups that spin": "Gruppi compatti che girano",
+  "One color chases another": "Un colore insegue l'altro",
+  "Core wrapped in a shell": "Nucleo avvolto da uno strato",
+  "Spinning pinwheels": "Girandole che ruotano",
+  "Structures that freeze": "Strutture che si congelano",
+  "Gas that never organizes": "Gas che non si organizza mai",
 }
 
 export default catalogo

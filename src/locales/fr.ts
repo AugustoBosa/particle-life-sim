@@ -124,6 +124,14 @@ const catalogo: Record<string, string> = {
   "Drag to rotate · scroll to zoom": "Glisser pour tourner · molette pour zoomer",
   "Camera": "Caméra",
   "Row reacts to column": "La ligne réagit à la colonne",
+  "Colors gather in blobs": "Les couleurs se rassemblent en bulles",
+  "Rows that wind around": "Des rangées qui serpentent",
+  "Compact groups that spin": "Groupes compacts qui tournent",
+  "One color chases another": "Une couleur en poursuit une autre",
+  "Core wrapped in a shell": "Noyau enveloppé d'une couche",
+  "Spinning pinwheels": "Moulinets qui tournent",
+  "Structures that freeze": "Structures qui se figent",
+  "Gas that never organizes": "Gaz qui ne s'organise jamais",
 }
 
 export default catalogo

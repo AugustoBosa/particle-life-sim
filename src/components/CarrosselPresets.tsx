@@ -19,6 +19,18 @@ const NOME: Record<PresetNome, () => string> = {
   nuvem: () => tr('Nuvem', 'Cloud'),
 }
 
+// frase curta sob o nome: o que o preset faz (uma linha, com ellipsis)
+const DESCRICAO: Record<PresetNome, () => string> = {
+  aglomerados: () => tr('Cores se juntam em bolhas', 'Colors gather in blobs'),
+  cobras: () => tr('Filas que serpenteiam', 'Rows that wind around'),
+  orbitas: () => tr('Grupos compactos que giram', 'Compact groups that spin'),
+  caca: () => tr('Uma cor persegue a outra', 'One color chases another'),
+  celulas: () => tr('Núcleo envolvido por camada', 'Core wrapped in a shell'),
+  espirais: () => tr('Cataventos girando', 'Spinning pinwheels'),
+  cristais: () => tr('Estruturas que congelam', 'Structures that freeze'),
+  nuvem: () => tr('Gás que não se organiza', 'Gas that never organizes'),
+}
+
 type Props = {
   colors: number
   ativo: PresetNome | null
@@ -56,6 +68,7 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
       <div className="carrossel-trilho" ref={trilho} onScroll={atualizarBorda}>
         {NOMES_PRESETS.map((k) => {
           const nome = NOME[k]()
+          const descricao = DESCRICAO[k]()
           return (
             <div className="carrossel-item" key={k}>
               <button
@@ -78,6 +91,7 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
                   />
                 </span>
                 <span className="carrossel-nome">{nome}</span>
+                <span className="carrossel-desc">{descricao}</span>
               </button>
               <div className="carrossel-regras" aria-hidden="true" inert>
                 <Fiacao matrix={matrizes[k]} colors={colors} labels={false} />

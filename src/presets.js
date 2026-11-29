@@ -7,8 +7,8 @@ export const PRESETS = {
   aglomerados: (n) => build(n, (i, j) => (i === j ? 1 : -0.4)),
   // cada cor gruda em si e na próxima: filas que serpenteiam
   cobras: (n) => build(n, (i, j) => (i === j ? 0.9 : next(i, j, n) ? 0.4 : next(j, i, n) ? 0.1 : -0.3)),
-  // gruda em si, atrai a próxima e repele a anterior: grupos compactos girando
-  orbitas: (n) => build(n, (i, j) => (i === j ? 0.8 : next(i, j, n) ? 0.6 : next(j, i, n) ? -0.6 : 0)),
+  // gruda em si, atrai forte a próxima e repele a anterior: grupos compactos girando
+  orbitas: (n) => build(n, (i, j) => (i === j ? 0.6 : next(i, j, n) ? 1 : next(j, i, n) ? -0.5 : 0)),
   // persegue forte a próxima e foge pouco da anterior: grupos alongados em movimento
   caca: (n) => build(n, (i, j) => (i === j ? 0.1 : next(i, j, n) ? 1 : next(j, i, n) ? -0.3 : 0)),
   // núcleo de uma cor envolvido por uma camada da próxima
@@ -21,6 +21,6 @@ export const PRESETS = {
     for (let i = 0; i < n; i++) for (let j = i; j < n; j++) m[i * n + j] = m[j * n + i] = Math.round((Math.random() * 2 - 1) * 10) / 10;
     return m;
   },
-  // todos se repelem de leve: gás que nunca se organiza
-  nuvem: (n) => build(n, (i, j) => (i === j ? 0.1 : -0.1)),
+  // todos se repelem de leve, sem distinguir cor: gás que nunca se organiza
+  nuvem: (n) => build(n, () => -0.1),
 };

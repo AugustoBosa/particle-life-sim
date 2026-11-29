@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc -p . && vite build",
     "preview": "vite preview",
-    "test": "node --test src/physics.test.js src/share.test.js src/presets.test.js && vitest run",
+    "test": "node --test src/physics.test.js src/share.test.js src/presets.test.js src/presets.behavior.test.js && vitest run",
     "deploy": "gh workflow run Deploy --ref main"
   },
   "dependencies": {

@@ -37,7 +37,7 @@ npm test
 
 ## Deploy
 
-Pushing to `main` should run `.github/workflows/deploy.yml`, but in this repo the push is not triggering the workflow (unknown cause, see [docs/brainstorm.md](docs/brainstorm.md)). After pushing, deploy by hand:
+Deploy is manual (decision, 2026-11-29): pushing to `main` does not trigger the workflow in this repo. After pushing, run:
 
 ```bash
 npm run deploy

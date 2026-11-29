@@ -13,7 +13,8 @@
 .carrossel-cartao[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .carrossel-vista { position: relative; display: block; aspect-ratio: 1; background: var(--bg); }
 .carrossel-vista .mini-sim { position: absolute; inset: 0; }
-.carrossel-nome { padding: 7px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.carrossel-nome { padding: 7px 8px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.carrossel-desc { padding: 1px 8px 7px; color: var(--muted); font: 400 10px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .carrossel-regras { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px;
   background: rgba(13, 17, 23, 0.84); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); border-radius: 12px;

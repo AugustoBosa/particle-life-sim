@@ -38,8 +38,7 @@ npm test
 
 ## Publicar
 
-Push na `main` deveria rodar `.github/workflows/deploy.yml`, mas neste repo o push não está
-disparando o workflow (causa desconhecida, ver [docs/brainstorm.md](docs/brainstorm.md)).
+O deploy é manual (decisão, 2026-11-29): o push na `main` não dispara o workflow neste repo.
 Depois do push, publique na mão:
 
 ```bash
