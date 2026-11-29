@@ -30,8 +30,17 @@ export function step(state, params) {
   const cells = Math.max(3, Math.floor(1 / rMax));
   const layers = dims === 3 ? cells : 1;
   const nCells = cells * cells * layers;
-  const cellOf = new Int32Array(count);
-  const start = new Int32Array(nCells + 1);
+  // buffers reaproveitados entre passos (guardados no state: várias sims rodam ao mesmo tempo)
+  let b = state._buf;
+  if (!b || b.nCells !== nCells || b.count !== count) {
+    b = state._buf = {
+      count, nCells,
+      cellOf: new Int32Array(count), start: new Int32Array(nCells + 1), fill: new Int32Array(nCells),
+      sorted: new Int32Array(count), sp: new Float32Array(count * 3), sc: new Uint8Array(count),
+    };
+  }
+  const { cellOf, start, fill, sorted, sp, sc } = b;
+  start.fill(0); // sp: o z de 2D nunca é escrito, fica 0 desde a criação
   const cellIdx = (v) => Math.min(cells - 1, Math.floor(v * cells));
   for (let i = 0; i < count; i++) {
     const b = i * dims;
@@ -43,10 +52,7 @@ export function step(state, params) {
   for (let c = 0; c < nCells; c++) start[c + 1] += start[c];
 
   // cópia ordenada por célula (xyz, z = 0 em 2D): vizinhos ficam contíguos na memória
-  const fill = start.slice(0, nCells);
-  const sorted = new Int32Array(count);
-  const sp = new Float32Array(count * 3);
-  const sc = new Uint8Array(count);
+  fill.set(start.subarray(0, nCells));
   for (let i = 0; i < count; i++) {
     const s = fill[cellOf[i]]++;
     sorted[s] = i;

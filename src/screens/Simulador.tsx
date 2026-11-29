@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ChevronDown, Link2, Move3d, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Shuffle, StepForward } from 'lucide-react'
+import { Camera, ChevronDown, Link2, Move3d, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Shuffle, StepForward } from 'lucide-react'
 import { num, tr } from '../i18n'
 import { Fiacao } from '../components/Fiacao'
 import { QuadroForcas } from '../components/QuadroForcas'
@@ -59,7 +59,8 @@ function Ajuste({ nome, valor, min, max, step, formato, aoMudar, aoSoltar }: Aju
 export function Simulador() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // a re-renderização vem do `versao` interno do hook a cada ação; não é preciso lê-lo aqui
-  const { params: p, acoes } = useSimulador(canvasRef)
+  const fpsRef = useRef<HTMLElement>(null)
+  const { params: p, acoes } = useSimulador(canvasRef, fpsRef)
   const [presetAtual, setPresetAtual] = useState<PresetNome | null>(null)
   const [info, setInfo] = useState('')
   const [aviso, setAviso] = useState('')
@@ -137,6 +138,8 @@ export function Simulador() {
           c: p.colors,
           d: dims === 3 ? '3D' : '2D',
         })}
+        {' · '}
+        <span ref={fpsRef}>–</span> FPS
       </p>
       {/* 2D ↔ 3D recarrega a página (o renderer é outro) */}
       <nav className="sim-modo" aria-label={tr('Modo de visualização', 'View mode')}>
@@ -202,6 +205,10 @@ export function Simulador() {
               <Link2 className="ico" aria-hidden="true" />
               <span>{tr('Copiar link', 'Copy link')}</span>
             </button>
+            <button type="button" className="btn btn-fantasma sim-copiar" onClick={() => acoes.captura()}>
+              <Camera className="ico" aria-hidden="true" />
+              <span>{tr('Salvar imagem', 'Save image')}</span>
+            </button>
           </Secao>
 
           <Secao chave="regras" titulo={tr('Regras', 'Rules')}>
@@ -235,11 +242,14 @@ export function Simulador() {
               nome={tr('Partículas', 'Particles')}
               valor={p.count}
               min={500}
-              max={20000}
+              max={10000}
               step={500}
               formato={(v) => num(v)}
               aoSoltar={(v) => acoes.definir('count', v)}
             />
+            {p.count > 5000 && (
+              <p className="sim-dica">{tr('Acima de 5.000 pode ficar lento.', 'Above 5,000 it may run slowly.')}</p>
+            )}
             <Ajuste
               nome={tr('Cores', 'Colors')}
               valor={p.colors}

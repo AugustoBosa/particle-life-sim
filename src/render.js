@@ -90,10 +90,12 @@ export function createRenderer(canvas, dims) {
   window.addEventListener('resize', resize);
   resize();
 
+  let coresDe = null; // array state.color já copiado para o buffer (reset cria um novo)
   return {
     draw(state, { trail = 0, glow = false } = {}) {
       let geo = tiles[0].geometry;
       if (geo.attributes.position?.count !== state.count) {
+        coresDe = null;
         geo.dispose();
         geo = new THREE.BufferGeometry();
         for (const t of tiles) t.geometry = geo;
@@ -101,12 +103,13 @@ export function createRenderer(canvas, dims) {
         geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(state.count * 3), 3));
       }
       const p = geo.attributes.position.array, c = geo.attributes.color.array, { dims } = state;
+      const novasCores = coresDe !== state.color;
       for (let i = 0; i < state.count; i++) {
         for (let d = 0; d < dims; d++) p[i * 3 + d] = state.pos[i * dims + d];
-        PALETTE[state.color[i]].toArray(c, i * 3);
+        if (novasCores) PALETTE[state.color[i]].toArray(c, i * 3);
       }
+      if (novasCores) { geo.attributes.color.needsUpdate = true; coresDe = state.color; }
       geo.attributes.position.needsUpdate = true;
-      geo.attributes.color.needsUpdate = true;
       controls?.update();
       material.blending = glow ? THREE.AdditiveBlending : THREE.NormalBlending;
       fadeMaterial.opacity = 1 - trail; // trail 0 = limpa tudo

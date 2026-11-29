@@ -140,6 +140,8 @@ const catalogo: Record<string, string> = {
   "View mode": "Modalità di visualizzazione",
   "Show panel": "Mostra pannello",
   "Hide panel": "Nascondi pannello",
+  "Save image": "Salva immagine",
+  "Above 5,000 it may run slowly.": "Oltre 5.000 può andare lento.",
 }
 
 export default catalogo

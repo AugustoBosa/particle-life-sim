@@ -34,7 +34,8 @@ function paramsIniciais(): Params {
 
 // Simulação principal (Three.js, 2D ou 3D) presa a um <canvas>.
 // `params` é mutável e lido a cada passo; toda ação chama `atualizar()` para a UI redesenhar.
-export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>) {
+// `fpsEl`: elemento cujo texto mostra os frames/s (escrito direto, sem re-render a cada frame).
+export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?: RefObject<HTMLElement | null>) {
   const params = useRef<Params>(null as unknown as Params)
   if (!params.current) params.current = paramsIniciais()
   const estado = useRef<ReturnType<typeof createState> | null>(null)
@@ -49,9 +50,16 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>) {
     // 60 passos/s em tempo real, no máximo 2 por frame (igual em telas de 60, 120 ou 144 Hz)
     const STEP_MS = 1000 / 60
     let last = performance.now(), acc = 0, raf = 0
+    let frames = 0, desde = last
     const frame = (now: number) => {
       acc = Math.min(acc + now - last, 2 * STEP_MS)
       last = now
+      frames++
+      if (now - desde >= 500) {
+        if (fpsEl?.current) fpsEl.current.textContent = String(Math.round((frames * 1000) / (now - desde)))
+        frames = 0
+        desde = now
+      }
       if (!p.paused) for (; acc >= STEP_MS; acc -= STEP_MS) step(estado.current!, p)
       renderer.draw(estado.current!, p)
       raf = requestAnimationFrame(frame)
@@ -61,7 +69,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>) {
       cancelAnimationFrame(raf)
       renderer.dispose()
     }
-  }, [canvas])
+  }, [canvas, fpsEl])
 
   const p = params.current
   const acoes = {
@@ -105,6 +113,17 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>) {
       p.paused = true
       step(estado.current!, p)
       atualizar()
+    },
+    // baixa o quadro atual como PNG (o renderer usa preserveDrawingBuffer)
+    captura() {
+      canvas.current?.toBlob((b) => {
+        if (!b) return
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(b)
+        a.download = `particle-life-${dims}d.png`
+        a.click()
+        URL.revokeObjectURL(a.href)
+      })
     },
     // grava a configuração na URL e tenta copiar; false se o navegador bloquear a cópia
     async compartilhar() {

@@ -134,17 +134,15 @@ A verificação foi feita no painel do navegador do app, que ficava oculto e pau
 ### Funcionalidades (ordem sugerida)
 1. Física em WebGPU para 100k+ partículas (~1 dia; ver seção "Física").
 2. Mouse/toque atraindo ou repelindo partículas.
-3. Neblina de profundidade e auto-rotação no 3D.
-4. Contador de FPS e screenshot.
-5. VR/WebXR.
-6. Mais presets (ex.: "Cadeias", "Anéis"), cada um com assinatura no teste de comportamento.
+3. VR/WebXR.
+4. Mais presets (ex.: "Cadeias", "Anéis"), cada um com assinatura no teste de comportamento.
 
-### Polimento pequeno (das revisões de código; nada quebrado)
-1. Slider de partículas vai até 20k, mas acima de ~5k a simulação fica lenta.
-2. Versões das actions (`checkout@v4`, `setup-node@v4`, `upload-pages-artifact@v3`, `deploy-pages@v4`) não conferidas contra as mais recentes.
-3. Buffers da física (`cellOf`, `start`, `sorted`, `sp`, `sc`) recriados a cada passo; dá para reaproveitar por `count`/`nCells`.
-4. Cores das partículas reenviadas à GPU a cada frame; só precisam mudar no reset (usar flag "dirty", não só o tamanho do buffer).
-5. Tooltip da matriz usa "+0.2" em vez de "+0,2"; editor sem teclado; canvas da matriz sem ajuste de devicePixelRatio.
+(Prontos em 2026-11-29: neblina e auto-rotação no 3D, contador de FPS, botão "Salvar imagem".)
+
+### Polimento pequeno
+Todos resolvidos em 2026-11-29: slider até 10k com aviso acima de 5k; actions atualizadas
+(`checkout@v7`, `setup-node@v7`, `upload-pages-artifact@v5`, `deploy-pages@v5`; só confirmadas no
+próximo `npm run deploy`); buffers da física reaproveitados; cores enviadas à GPU só quando mudam.
 
 ## Riscos
 
@@ -166,3 +164,4 @@ A verificação foi feita no painel do navegador do app, que ficava oculto e pau
 | 2026-11-02 | Limpeza: branches de feature já mergeadas apagadas (só resta `main`) |
 | 2026-11-28 | Redesenho (branch `redesign`): mock-ups em 2 rodadas, escolhido E1 (escuro + fiação); React + TS; telas Início, Como funciona e Simulador; i18n pt/en/es/fr/de/it; 8 presets; lil-gui removido |
 | 2026-11-29 | Presets revisados (cobras/espirais estavam trocados; órbitas, caça, células e nuvem refeitos) e validados por teste de comportamento; carrossel centralizado com fade e teclado; descrição nos cartões; mini tabela no Início e no Guia (clicável no bloco da tabela); cristais com semente; painel do simulador recolhível; 2D/3D dentro do simulador; deploy manual por decisão; mock-ups e planos antigos removidos |
+| 2026-11-29 | Polimento: buffers da física reaproveitados, cores só quando mudam, slider até 10k, actions atualizadas; contador de FPS e "Salvar imagem" |

@@ -140,6 +140,8 @@ const catalogo: Record<string, string> = {
   "View mode": "Ansichtsmodus",
   "Show panel": "Bereich einblenden",
   "Hide panel": "Bereich ausblenden",
+  "Save image": "Bild speichern",
+  "Above 5,000 it may run slowly.": "Über 5.000 kann es ruckeln.",
 }
 
 export default catalogo
