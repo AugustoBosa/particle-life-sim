@@ -66,8 +66,8 @@ export function Simulador() {
   const [gaveta, setGaveta] = useState(false)
   const timerAviso = useRef(0)
 
-  const aplicarPreset = (nome: PresetNome) => {
-    acoes.preset(nome)
+  const aplicarPreset = (nome: PresetNome, semente?: number) => {
+    acoes.preset(nome, semente)
     setPresetAtual(nome)
   }
   const editar = (i: number, j: number, delta: number) => {

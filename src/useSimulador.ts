@@ -74,8 +74,8 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>) {
       p.matrix = randomMatrix(p.colors)
       atualizar()
     },
-    preset(nome: PresetNome) {
-      p.matrix = PRESETS[nome](p.colors)
+    preset(nome: PresetNome, semente?: number) {
+      p.matrix = PRESETS[nome](p.colors, semente)
       acoes.reset()
     },
     // muda um parâmetro; quantidade e cores reiniciam as posições (cores também sorteia matriz)

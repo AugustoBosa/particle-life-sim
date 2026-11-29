@@ -16,3 +16,10 @@ test('cristais é simétrico', () => {
   const m = PRESETS.cristais(5);
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) assert.equal(m[i * 5 + j], m[j * 5 + i]);
 });
+
+test('cristais: mesma semente dá o mesmo cristal, semente diferente muda, e continua simétrico', () => {
+  assert.deepEqual(PRESETS.cristais(6, 3), PRESETS.cristais(6, 3));
+  assert.notDeepEqual(PRESETS.cristais(6, 1), PRESETS.cristais(6, 2));
+  const m = PRESETS.cristais(6, 3);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) assert.equal(m[i * 6 + j], m[j * 6 + i]);
+});

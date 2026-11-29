@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Shuffle } from 'lucide-react'
 import { PRESETS } from '../presets.js'
 import { NOMES_PRESETS, type PresetNome } from '../useSimulador'
 import { tr } from '../i18n'
@@ -34,19 +34,22 @@ const DESCRICAO: Record<PresetNome, () => string> = {
 type Props = {
   colors: number
   ativo: PresetNome | null
-  aplicar: (nome: PresetNome) => void
+  aplicar: (nome: PresetNome, semente?: number) => void
 }
 
 export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
   const trilho = useRef<HTMLDivElement>(null)
   const [borda, setBorda] = useState({ inicio: true, fim: false })
+  // semente do cristal mostrado; prévia e aplicação usam a mesma
+  const [semente, setSemente] = useState(1)
+  const sortearCristal = tr('Sortear outro cristal', 'Shuffle another crystal')
 
-  // matrizes estáveis por número de cores (cristais sorteia ao montar)
+  // matrizes estáveis por número de cores e semente
   const matrizes = useMemo(() => {
     const m = {} as Record<PresetNome, Float32Array>
-    for (const k of NOMES_PRESETS) m[k] = PRESETS[k](colors)
+    for (const k of NOMES_PRESETS) m[k] = PRESETS[k](colors, semente)
     return m
-  }, [colors])
+  }, [colors, semente])
 
   const atualizarBorda = () => {
     const t = trilho.current
@@ -76,7 +79,7 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
                 className="carrossel-cartao"
                 aria-pressed={ativo === k}
                 onClick={(e) => {
-                  aplicar(k)
+                  aplicar(k, semente)
                   e.currentTarget.parentElement?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
                 }}
               >
@@ -93,6 +96,21 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
                 <span className="carrossel-nome">{nome}</span>
                 <span className="carrossel-desc">{descricao}</span>
               </button>
+              {k === 'cristais' && (
+                <button
+                  type="button"
+                  className="carrossel-sortear"
+                  aria-label={sortearCristal}
+                  title={sortearCristal}
+                  onClick={() => {
+                    const novaSemente = semente + 1
+                    setSemente(novaSemente)
+                    aplicar('cristais', novaSemente)
+                  }}
+                >
+                  <Shuffle aria-hidden="true" />
+                </button>
+              )}
               <div className="carrossel-regras" aria-hidden="true" inert>
                 <Fiacao matrix={matrizes[k]} colors={colors} labels={false} />
               </div>

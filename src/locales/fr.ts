@@ -132,6 +132,7 @@ const catalogo: Record<string, string> = {
   "Spinning pinwheels": "Moulinets qui tournent",
   "Structures that freeze": "Structures qui se figent",
   "Gas that never organizes": "Gaz qui ne s'organise jamais",
+  "Shuffle another crystal": "Tirer un autre cristal",
 }
 
 export default catalogo

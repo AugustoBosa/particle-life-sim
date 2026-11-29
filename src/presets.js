@@ -15,10 +15,19 @@ export const PRESETS = {
   celulas: (n) => build(n, (i, j) => (i === j ? 1 : next(i, j, n) ? 0.5 : next(j, i, n) ? -0.5 : 0)),
   // cada cor segue a próxima: grupos que giram como cataventos
   espirais: (n) => build(n, (i, j) => (i === j ? 0.6 : next(i, j, n) ? 0.8 : 0)),
-  // regras simétricas (i→j = j→i): estruturas que param e se cristalizam
-  cristais: (n) => {
+  // regras simétricas (i→j = j→i): estruturas que param e se cristalizam; mesma semente, mesmo cristal
+  cristais: (n, semente = 1) => {
+    // mulberry32: PRNG de 32 bits determinístico
+    let s = semente >>> 0;
+    const rand = () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
     const m = build(n, () => 0);
-    for (let i = 0; i < n; i++) for (let j = i; j < n; j++) m[i * n + j] = m[j * n + i] = Math.round((Math.random() * 2 - 1) * 10) / 10;
+    for (let i = 0; i < n; i++) for (let j = i; j < n; j++) m[i * n + j] = m[j * n + i] = Math.round((rand() * 2 - 1) * 10) / 10;
     return m;
   },
   // todos se repelem de leve, sem distinguir cor: gás que nunca se organiza
