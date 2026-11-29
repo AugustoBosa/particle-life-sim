@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-export const PALETTE = [0xff5c7a, 0x4ade80, 0x60a5fa, 0xfacc15, 0xc084fc, 0x22d3ee, 0xfb923c, 0xf1f5f9]; // = src/cores.ts
-const BG = 0x0d1117;
+import { CORES, FUNDO, ACENTO } from './cores';
+
+const BG = new THREE.Color(FUNDO);
+const PALETTE = CORES.map((h) => new THREE.Color(h));
+const CAM_INICIAL = [1.7, 1.3, 2.6]; // visão 3/4: o volume lê como cubo
 
 // sprite redondo com borda suave para os pontos 3D
 function dotTexture() {
@@ -11,7 +14,7 @@ function dotTexture() {
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.5, 'rgba(255,255,255,0.8)');
+  grad.addColorStop(0.7, 'rgba(255,255,255,1)');
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
@@ -31,7 +34,7 @@ export function createRenderer(canvas, dims) {
   const scene = new THREE.Scene();
   const camera = is3d ? new THREE.PerspectiveCamera(50, 1, 0.01, 20) : new THREE.OrthographicCamera();
   const material = is3d
-    ? new THREE.PointsMaterial({ size: 0.018, vertexColors: true, map: dotTexture(), transparent: true, depthWrite: false })
+    ? new THREE.PointsMaterial({ size: 0.02, vertexColors: true, map: dotTexture(), transparent: true, depthWrite: false })
     : new THREE.PointsMaterial({ size: 3, vertexColors: true, sizeAttenuation: false });
 
   // 2D: o mundo é um toro, 3×3 cópias do mesmo geometry preenchem telas não quadradas sem distorcer.
@@ -47,13 +50,19 @@ export function createRenderer(canvas, dims) {
 
   let controls = null;
   if (is3d) {
-    camera.position.set(0.5, 0.5, 2.8);
+    camera.position.set(...CAM_INICIAL);
     controls = new OrbitControls(camera, canvas);
     controls.target.set(0.5, 0.5, 0.5);
     controls.enableDamping = true;
+    controls.minDistance = 1.2;
+    controls.maxDistance = 5;
+    controls.autoRotate = true; // gira devagar até o usuário pegar o cubo
+    controls.autoRotateSpeed = 0.8;
+    controls.addEventListener('start', () => { controls.autoRotate = false; });
+    scene.fog = new THREE.Fog(BG, 1.8, 4.2); // partículas distantes somem no fundo
     const box = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
-      new THREE.LineBasicMaterial({ color: 0x30363d }),
+      new THREE.LineBasicMaterial({ color: ACENTO, transparent: true, opacity: 0.4 }),
     );
     box.position.set(0.5, 0.5, 0.5);
     scene.add(box);
@@ -63,6 +72,11 @@ export function createRenderer(canvas, dims) {
     const w = window.innerWidth, h = window.innerHeight, a = w / h;
     renderer.setSize(w, h);
     if (is3d) {
+      // desktop: centra o cubo na área livre, à esquerda do painel de vidro
+      const painel = document.querySelector('.sim-painel');
+      const r = painel?.getBoundingClientRect();
+      const ocupado = r && r.left > w / 2 ? w - r.left : 0;
+      camera.setViewOffset(w, h, ocupado / 2, 0, w, h);
       camera.aspect = a;
       // em tela vertical, mantém o campo horizontal de 50° para o cubo caber na largura
       camera.fov = a < 1 ? (2 * Math.atan(Math.tan((25 * Math.PI) / 180) / a) * 180) / Math.PI : 50;
@@ -76,7 +90,6 @@ export function createRenderer(canvas, dims) {
   window.addEventListener('resize', resize);
   resize();
 
-  const col = new THREE.Color();
   return {
     draw(state, { trail = 0, glow = false } = {}) {
       let geo = tiles[0].geometry;
@@ -90,7 +103,7 @@ export function createRenderer(canvas, dims) {
       const p = geo.attributes.position.array, c = geo.attributes.color.array, { dims } = state;
       for (let i = 0; i < state.count; i++) {
         for (let d = 0; d < dims; d++) p[i * 3 + d] = state.pos[i * dims + d];
-        col.setHex(PALETTE[state.color[i]]).toArray(c, i * 3);
+        PALETTE[state.color[i]].toArray(c, i * 3);
       }
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
@@ -100,6 +113,12 @@ export function createRenderer(canvas, dims) {
       renderer.render(fadeScene, fadeCamera);
       renderer.clearDepth();
       renderer.render(scene, camera);
+    },
+    resetCamera() {
+      if (!controls) return;
+      camera.position.set(...CAM_INICIAL);
+      controls.target.set(0.5, 0.5, 0.5);
+      controls.autoRotate = true;
     },
     // a tela do simulador desmonta ao trocar de página
     dispose() {

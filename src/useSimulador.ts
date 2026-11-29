@@ -38,12 +38,14 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>) {
   const params = useRef<Params>(null as unknown as Params)
   if (!params.current) params.current = paramsIniciais()
   const estado = useRef<ReturnType<typeof createState> | null>(null)
+  const camera = useRef<() => void>(() => {})
   const [versao, atualizar] = useReducer((n: number) => n + 1, 0)
 
   useEffect(() => {
     const p = params.current
     estado.current = createState(p.count, p.colors, dims)
     const renderer = createRenderer(canvas.current!, dims)
+    camera.current = () => renderer.resetCamera?.()
     // 60 passos/s em tempo real, no máximo 2 por frame (igual em telas de 60, 120 ou 144 Hz)
     const STEP_MS = 1000 / 60
     let last = performance.now(), acc = 0, raf = 0
@@ -94,6 +96,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>) {
       p.matrix[i * p.colors + j] = clamp1(v)
       atualizar()
     },
+    resetarCamera: () => camera.current(),
     alternarPausa() {
       p.paused = !p.paused
       atualizar()

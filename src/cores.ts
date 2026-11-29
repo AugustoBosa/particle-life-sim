@@ -19,5 +19,6 @@ export const ATRAI = '#4ADE80'
 export const REPELE = '#FF5C7A'
 export const FRACA = '#30363D'
 export const FUNDO = '#0D1117'
+export const ACENTO = '#8B7CF6'
 
 export const clamp1 = (v: number) => Math.max(-1, Math.min(1, Math.round(v * 100) / 100))

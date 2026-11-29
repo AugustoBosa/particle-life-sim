@@ -5,6 +5,9 @@
 .sim-contador { position: absolute; left: 16px; bottom: 16px; margin: 0; font-size: 13px; color: var(--muted);
   font-variant-numeric: tabular-nums; pointer-events: none; }
 
+.sim-camera { position: absolute; left: 16px; bottom: 44px; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+.sim-camera .btn { padding: 6px 12px; font-size: 13px; }
+
 .sim-painel { position: absolute; top: calc(var(--nav-h) + 16px); right: 16px; bottom: 16px; width: 380px; z-index: 5;
   display: flex; flex-direction: column; background: var(--surface);
   backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
@@ -42,4 +45,5 @@
   .sim-alca .ico { transition: transform 0.25s ease; }
   .sim-painel.aberta .sim-alca .ico { transform: rotate(180deg); }
   .sim-contador { bottom: 72px; }
+  .sim-camera { bottom: 100px; }
 }

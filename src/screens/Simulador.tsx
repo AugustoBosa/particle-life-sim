@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ChevronDown, Link2, Pause, Play, RotateCcw, Shuffle, StepForward } from 'lucide-react'
+import { ChevronDown, Link2, Move3d, Pause, Play, RotateCcw, Shuffle, StepForward } from 'lucide-react'
 import { num, tr } from '../i18n'
 import { Fiacao } from '../components/Fiacao'
 import { QuadroForcas } from '../components/QuadroForcas'
@@ -135,6 +135,15 @@ export function Simulador() {
           d: dims === 3 ? '3D' : '2D',
         })}
       </p>
+      {dims === 3 && (
+        <div className="sim-camera">
+          <span>{tr('Arraste para girar · role para aproximar', 'Drag to rotate · scroll to zoom')}</span>
+          <button type="button" className="btn btn-fantasma" onClick={() => acoes.resetarCamera()}>
+            <Move3d className="ico" aria-hidden="true" />
+            <span>{tr('Câmera', 'Camera')}</span>
+          </button>
+        </div>
+      )}
       <div className={`aviso${aviso ? ' on' : ''}`} role="status" aria-live="polite">
         {aviso}
       </div>
