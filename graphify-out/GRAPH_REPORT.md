@@ -1,8 +1,7 @@
 # Graph Report - particle_life_sim  (2026-11-28)
 
 ## Corpus Check
-- 39 files · ~20,001 words
-- Verdict: corpus is large enough that graph structure adds value.
+- cluster-only mode — file stats not available
 
 ## Summary
 - 248 nodes · 438 edges · 14 communities (12 shown, 2 thin omitted)
@@ -37,21 +36,21 @@
 5. `Product` - 11 edges
 6. `Particle Life Sim — Spec e registro do projeto` - 11 edges
 7. `Fiacao()` - 8 edges
-8. `fmt()` - 7 edges
-9. `QuadroForcas()` - 7 edges
-10. `randomMatrix()` - 7 edges
+8. `QuadroForcas()` - 7 edges
+9. `randomMatrix()` - 7 edges
+10. `step()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `App()` --calls--> `tr()`  [EXTRACTED]
   src/App.tsx → src/i18n.ts
-- `CarrosselPresets()` --calls--> `tr()`  [EXTRACTED]
-  src/components/CarrosselPresets.tsx → src/i18n.ts
-- `rotulo()` --calls--> `fmt()`  [EXTRACTED]
-  src/components/QuadroForcas.tsx → src/components/Fiacao.tsx
-- `Fiacao()` --calls--> `nomeCor()`  [EXTRACTED]
-  src/components/Fiacao.tsx → src/cores.ts
-- `Fiacao()` --calls--> `tr()`  [EXTRACTED]
-  src/components/Fiacao.tsx → src/i18n.ts
+- `SeletorIdioma()` --calls--> `tr()`  [EXTRACTED]
+  src/components/SeletorIdioma.tsx → src/i18n.ts
+- `Simulador()` --calls--> `num()`  [EXTRACTED]
+  src/screens/Simulador.tsx → src/i18n.ts
+- `Simulador()` --calls--> `tr()`  [EXTRACTED]
+  src/screens/Simulador.tsx → src/i18n.ts
+- `Simulador()` --calls--> `useSimulador()`  [EXTRACTED]
+  src/screens/Simulador.tsx → src/useSimulador.ts
 
 ## Import Cycles
 - None detected.
@@ -103,7 +102,7 @@ Cohesion: 0.36
 Nodes (7): arquivos(), chaves(), desescapar(), ESC, fechaChave(), literal(), varrer()
 
 ## Knowledge Gaps
-- **103 isolated node(s):** `name`, `private`, `type`, `dev`, `build` (+98 more)
+- **103 isolated node(s):** `Tela`, `Props`, `Props`, `Props`, `Sim2D` (+98 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -114,7 +113,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.024) - this node is a cross-community bridge._
 - **Why does `Particle Life Sim — Spec e registro do projeto` connect `Particle Life Sim — Spec e registro do projeto` to `Product`?**
   _High betweenness centrality (0.021) - this node is a cross-community bridge._
-- **What connects `name`, `private`, `type` to the rest of the system?**
+- **What connects `Tela`, `Props`, `Props` to the rest of the system?**
   _103 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Product` be split into smaller, more focused modules?**
   _Cohesion score 0.06439393939393939 - nodes in this community are weakly interconnected._

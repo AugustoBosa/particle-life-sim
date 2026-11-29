@@ -6,6 +6,7 @@
 
 .guia-bloco { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: clamp(24px, 4vw, 64px);
   align-items: center; padding: 56px var(--gutter); border-top: 1px solid var(--border); }
+.guia-bloco.inverso { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
 .guia-bloco.inverso .guia-txt { order: 2; }
 .guia-txt { display: grid; gap: 16px; align-content: center; min-width: 0; }
 .guia-txt h2, .guia-fecho h2 { font-size: clamp(1.5rem, 2.6vw, 2.25rem); }
@@ -14,19 +15,23 @@
 
 .guia-seletor { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.guia-vis { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; align-items: center; min-width: 0; }
+.guia-vis { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; --h: clamp(250px, 28vw, 340px); align-items: start; min-width: 0; }
 .guia-vis-unico { grid-template-columns: minmax(0, 1fr); }
 .guia-mini { margin: 0; display: grid; gap: 10px; min-width: 0; }
 .guia-mini figcaption { color: var(--muted); font-size: 0.9rem; }
-.guia-quadro { position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--bg); }
+.guia-quadro { position: relative; height: var(--h); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--bg); }
 .guia-quadro .mini-sim { position: absolute; inset: 0; }
-.guia-fiacao { padding: 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-solid); min-width: 0; }
+.guia-fiacao { display: flex; flex-direction: column; align-items: center; gap: 6px; height: var(--h); padding: 8px; border: 1px solid var(--border);
+  border-radius: 14px; background: var(--surface-solid); min-width: 0; overflow: hidden; }
+.guia-fiacao .fiacao { flex: 1 1 0; min-height: 0; height: 0; width: 100%; }
+.guia-fiacao .quadro-mini { flex: none; margin: 0; width: min(100%, calc(var(--n) * 22px + 16px)); }
+.guia-fiacao .quadro-mini figcaption { font-size: 11px; }
 
 .guia-fecho { padding: 56px var(--gutter); border-top: 1px solid var(--border); display: grid; gap: 16px; justify-items: start; }
 .guia-fecho p { font-size: 1.1rem; color: var(--muted); }
 
 @media (max-width: 600px) {
-  .guia-bloco { grid-template-columns: minmax(0, 1fr); padding: 40px var(--gutter); gap: 24px; }
+  .guia-bloco, .guia-bloco.inverso { grid-template-columns: minmax(0, 1fr); padding: 40px var(--gutter); gap: 24px; }
   .guia-bloco.inverso .guia-txt { order: 0; }
   .guia-vis { grid-template-columns: minmax(0, 1fr); }
   .guia-intro { padding: 36px var(--gutter) 28px; }
