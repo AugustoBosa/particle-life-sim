@@ -1,0 +1,33 @@
+.fd { display: grid; gap: 16px; min-width: 0; }
+.fd-paineis { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; min-width: 0; }
+.fd-painel { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.fd-painel figcaption { color: var(--muted); font-size: 0.9rem; }
+.fd-svg { width: 100%; height: auto; display: block; background: var(--surface-solid); border: 1px solid var(--border); border-radius: 14px; }
+.fd-halo { opacity: 0.35; filter: blur(7px); }
+.fd-regua { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.fd-txt { fill: var(--muted); font: 500 13px var(--font); }
+.fd-txt-forte { fill: var(--text); font: 600 14px var(--font); }
+.fd-rotulo { font: 700 12px var(--font); letter-spacing: 0.04em; }
+.fd-faixa { fill: #FF5C7A; opacity: 0.1; }
+.fd-eixo { stroke: var(--border); stroke-width: 1; }
+.fd-curva { fill: none; stroke: var(--text-2); stroke-width: 2.5; stroke-linejoin: round; }
+.fd-marca-linha { stroke: var(--text); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.6; }
+.fd-marca-ponto { stroke: var(--surface-solid); stroke-width: 2; }
+
+.fd-legenda { display: grid; gap: 4px; min-height: 5.5em; }
+.fd-caso { font-size: 1.05rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.fd-valor { font-weight: 700; font-variant-numeric: tabular-nums; }
+.fd-frase { color: var(--text-2); }
+.fd-leitura { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+
+.fd-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fd-slider { display: flex; align-items: center; gap: 12px; flex: 1 1 260px; min-width: 0; font: 500 14px var(--font); color: var(--text-2); }
+.fd-slider input { flex: 1; min-width: 0; }
+.fd-slider output { min-width: 3.5ch; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 600px) {
+  .fd-paineis { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-halo { filter: none; }
+}

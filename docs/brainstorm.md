@@ -162,3 +162,4 @@ A verificação foi feita no painel do navegador do app, que ficava oculto e pau
 | 2026-11-02 | Velocidade fixa, "toque diminui", presets, link compartilhável, rastro e brilho; presets em select |
 | 2026-11-02 | Documentação final e lista "Em aberto"; projeto em stand-by |
 | 2026-11-02 | Limpeza: branches de feature já mergeadas apagadas (só resta `main`) |
+| 2026-11-28 | Redesenho (branch `redesign`): mock-ups em 2 rodadas, escolhido E1 (escuro + fiação); React + TS; telas Início, Como funciona e Simulador; i18n pt/en/es/fr/de/it; 8 presets; lil-gui removido |

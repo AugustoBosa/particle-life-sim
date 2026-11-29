@@ -1,0 +1,24 @@
+.carrossel { display: grid; gap: 10px; }
+.carrossel-trilho { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 8px) / 2); gap: 8px;
+  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.carrossel-trilho::-webkit-scrollbar { display: none; }
+.carrossel-item { position: relative; min-width: 0; scroll-snap-align: start; }
+
+.carrossel-cartao { display: grid; width: 100%; padding: 0; overflow: hidden; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 12px; color: var(--text); font: 600 12px var(--font); text-align: left; cursor: pointer; }
+.carrossel-cartao:hover { border-color: var(--muted); }
+.carrossel-cartao[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.carrossel-vista { position: relative; display: block; aspect-ratio: 1; background: var(--bg); }
+.carrossel-vista .mini-sim { position: absolute; inset: 0; }
+.carrossel-nome { padding: 7px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.carrossel-regras { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px;
+  background: rgba(13, 17, 23, 0.84); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); border-radius: 12px;
+  opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.carrossel-item:hover .carrossel-regras,
+.carrossel-item:focus-within .carrossel-regras { opacity: 1; }
+.carrossel-regras .fiacao { width: 100%; height: 100%; }
+
+.carrossel-nav { display: flex; justify-content: flex-end; gap: 8px; }
+.carrossel-seta { width: 44px; padding: 0; }
+.carrossel-seta:disabled { opacity: 0.35; }

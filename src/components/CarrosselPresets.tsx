@@ -1,0 +1,106 @@
+import { useMemo, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { PRESETS } from '../presets.js'
+import { NOMES_PRESETS, type PresetNome } from '../useSimulador'
+import { tr } from '../i18n'
+import { Fiacao } from './Fiacao'
+import { MiniSim } from './MiniSim'
+import './CarrosselPresets.css'
+
+// Um cartão por preset: mini-sim viva; ao passar o mouse/focar, a fiação do preset aparece por cima.
+const NOME: Record<PresetNome, () => string> = {
+  aglomerados: () => tr('Aglomerados', 'Clusters'),
+  cobras: () => tr('Cobras', 'Snakes'),
+  orbitas: () => tr('Órbitas', 'Orbits'),
+  caca: () => tr('Caça', 'Chase'),
+  celulas: () => tr('Células', 'Cells'),
+  espirais: () => tr('Espirais', 'Spirals'),
+  cristais: () => tr('Cristais', 'Crystals'),
+  nuvem: () => tr('Nuvem', 'Cloud'),
+}
+
+type Props = {
+  colors: number
+  ativo: PresetNome | null
+  aplicar: (nome: PresetNome) => void
+}
+
+export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
+  const trilho = useRef<HTMLDivElement>(null)
+  const [borda, setBorda] = useState({ inicio: true, fim: false })
+
+  // matrizes estáveis por número de cores (cristais sorteia ao montar)
+  const matrizes = useMemo(() => {
+    const m = {} as Record<PresetNome, Float32Array>
+    for (const k of NOMES_PRESETS) m[k] = PRESETS[k](colors)
+    return m
+  }, [colors])
+
+  const atualizarBorda = () => {
+    const t = trilho.current
+    if (!t) return
+    setBorda({ inicio: t.scrollLeft < 4, fim: t.scrollLeft + t.clientWidth >= t.scrollWidth - 4 })
+  }
+
+  // rola até o próximo/anterior cartão (offsetLeft: o trilho é o offsetParent dos cartões)
+  const passo = (dir: 1 | -1) => {
+    const t = trilho.current
+    if (!t) return
+    const itens = Array.from(t.children) as HTMLElement[]
+    const alvo =
+      dir > 0
+        ? itens.find((el) => el.offsetLeft > t.scrollLeft + 4)
+        : itens.filter((el) => el.offsetLeft < t.scrollLeft - 4).at(-1)
+    if (alvo) t.scrollTo({ left: alvo.offsetLeft, behavior: 'smooth' })
+  }
+
+  return (
+    <div className="carrossel">
+      <div className="carrossel-trilho" ref={trilho} onScroll={atualizarBorda}>
+        {NOMES_PRESETS.map((k) => {
+          const nome = NOME[k]()
+          return (
+            <div className="carrossel-item" key={k}>
+              <button type="button" className="carrossel-cartao" aria-pressed={ativo === k} onClick={() => aplicar(k)}>
+                <span className="carrossel-vista">
+                  <MiniSim
+                    matrix={matrizes[k]}
+                    colors={colors}
+                    count={400}
+                    rMax={0.13}
+                    dot={1.8}
+                    label={tr('Prévia ao vivo: {nome}', 'Live preview: {nome}', { nome })}
+                  />
+                </span>
+                <span className="carrossel-nome">{nome}</span>
+              </button>
+              <div className="carrossel-regras" aria-hidden="true" inert>
+                <Fiacao matrix={matrizes[k]} colors={colors} labels={false} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="carrossel-nav">
+        <button
+          type="button"
+          className="btn btn-fantasma carrossel-seta"
+          disabled={borda.inicio}
+          aria-label={tr('Presets anteriores', 'Previous presets')}
+          onClick={() => passo(-1)}
+        >
+          <ChevronLeft className="ico" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="btn btn-fantasma carrossel-seta"
+          disabled={borda.fim}
+          aria-label={tr('Próximos presets', 'Next presets')}
+          onClick={() => passo(1)}
+        >
+          <ChevronRight className="ico" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -12,6 +12,11 @@ test('share: ida e volta preserva os parâmetros (matriz com 2 casas)', () => {
   assert.deepEqual(Array.from(out.matrix, (v) => Math.round(v * 100)), [50, -100, 25, 12]);
 });
 
+test('share: aceita o formato novo #/sim?… e o antigo #…', () => {
+  assert.equal(decode('#/sim?' + encode(params)).forceFactor, 12);
+  assert.equal(decode('#' + encode(params)).forceFactor, 12);
+});
+
 test('share: rejeita link inválido e limita valores fora da faixa', () => {
   assert.equal(decode(''), null);
   assert.equal(decode('#c=2&m=1_2_3'), null); // matriz com tamanho errado

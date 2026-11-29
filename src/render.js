@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-export const PALETTE = [0xff4d4d, 0x4dff88, 0x4d8cff, 0xffd24d, 0xd24dff, 0x4dffff, 0xff8c4d, 0xffffff];
+export const PALETTE = [0xff5c7a, 0x4ade80, 0x60a5fa, 0xfacc15, 0xc084fc, 0x22d3ee, 0xfb923c, 0xf1f5f9]; // = src/cores.ts
+const BG = 0x0d1117;
 
 // sprite redondo com borda suave para os pontos 3D
 function dotTexture() {
@@ -22,10 +23,11 @@ export function createRenderer(canvas, dims) {
   // rastro: em vez de limpar, cada frame pinta um preto semitransparente por cima do anterior
   const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true });
   renderer.autoClear = false;
-  const fadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthTest: false, depthWrite: false });
+  const fadeMaterial = new THREE.MeshBasicMaterial({ color: BG, transparent: true, depthTest: false, depthWrite: false });
   const fadeScene = new THREE.Scene().add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fadeMaterial));
   const fadeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
   renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setClearColor(BG);
   const scene = new THREE.Scene();
   const camera = is3d ? new THREE.PerspectiveCamera(50, 1, 0.01, 20) : new THREE.OrthographicCamera();
   const material = is3d
@@ -51,7 +53,7 @@ export function createRenderer(canvas, dims) {
     controls.enableDamping = true;
     const box = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
-      new THREE.LineBasicMaterial({ color: 0x444444 }),
+      new THREE.LineBasicMaterial({ color: 0x30363d }),
     );
     box.position.set(0.5, 0.5, 0.5);
     scene.add(box);
@@ -98,6 +100,13 @@ export function createRenderer(canvas, dims) {
       renderer.render(fadeScene, fadeCamera);
       renderer.clearDepth();
       renderer.render(scene, camera);
+    },
+    // a tela do simulador desmonta ao trocar de página
+    dispose() {
+      window.removeEventListener('resize', resize);
+      controls?.dispose();
+      tiles[0].geometry.dispose();
+      renderer.dispose();
     },
   };
 }

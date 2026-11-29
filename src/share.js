@@ -16,7 +16,8 @@ export function encode(params) {
 
 // devolve os parâmetros do link, ou null se o link não tiver uma configuração válida
 export function decode(hash) {
-  const q = new URLSearchParams(hash.replace(/^#/, ''));
+  // aceita o formato atual (#/sim?c=…) e o antigo (#c=…)
+  const q = new URLSearchParams(hash.replace(/^#/, '').replace(/^\/sim\??/, ''));
   const n = Number(q.get('c'));
   const m = (q.get('m') ?? '').split('_').map(Number);
   if (!Number.isInteger(n) || n < 2 || n > 8 || m.length !== n * n || m.some((v) => !Number.isFinite(v))) return null;

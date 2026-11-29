@@ -1,0 +1,119 @@
+import { useEffect, useReducer, useRef, type RefObject } from 'react'
+import { createState, randomMatrix, step } from './physics.js'
+import { createRenderer } from './render.js'
+import { PRESETS } from './presets.js'
+import { encode, decode } from './share.js'
+import { clamp1 } from './cores'
+
+export type Params = {
+  count: number
+  colors: number
+  rMax: number
+  frictionHalfLife: number
+  forceFactor: number
+  dt: number
+  paused: boolean
+  subtract: boolean
+  trail: number
+  glow: boolean
+  matrix: Float32Array
+}
+export type PresetNome = keyof typeof PRESETS
+export const NOMES_PRESETS = Object.keys(PRESETS) as PresetNome[]
+
+export const dims: 2 | 3 = new URLSearchParams(location.search).has('3d') ? 3 : 2
+
+function paramsIniciais(): Params {
+  const p: Params = {
+    count: 5000, colors: 6, rMax: dims === 3 ? 0.1 : 0.05, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
+    paused: false, subtract: false, trail: 0, glow: true, matrix: randomMatrix(6),
+  }
+  // link compartilhado (#/sim?c=… ou o antigo #c=…) tem prioridade sobre a matriz aleatória
+  return Object.assign(p, decode(location.hash) ?? {})
+}
+
+// Simulação principal (Three.js, 2D ou 3D) presa a um <canvas>.
+// `params` é mutável e lido a cada passo; toda ação chama `atualizar()` para a UI redesenhar.
+export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>) {
+  const params = useRef<Params>(null as unknown as Params)
+  if (!params.current) params.current = paramsIniciais()
+  const estado = useRef<ReturnType<typeof createState> | null>(null)
+  const [versao, atualizar] = useReducer((n: number) => n + 1, 0)
+
+  useEffect(() => {
+    const p = params.current
+    estado.current = createState(p.count, p.colors, dims)
+    const renderer = createRenderer(canvas.current!, dims)
+    // 60 passos/s em tempo real, no máximo 2 por frame (igual em telas de 60, 120 ou 144 Hz)
+    const STEP_MS = 1000 / 60
+    let last = performance.now(), acc = 0, raf = 0
+    const frame = (now: number) => {
+      acc = Math.min(acc + now - last, 2 * STEP_MS)
+      last = now
+      if (!p.paused) for (; acc >= STEP_MS; acc -= STEP_MS) step(estado.current!, p)
+      renderer.draw(estado.current!, p)
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(raf)
+      renderer.dispose()
+    }
+  }, [canvas])
+
+  const p = params.current
+  const acoes = {
+    reset() {
+      if (p.matrix.length !== p.colors ** 2) p.matrix = randomMatrix(p.colors)
+      estado.current = createState(p.count, p.colors, dims)
+      atualizar()
+    },
+    randomize() {
+      p.matrix = randomMatrix(p.colors)
+      atualizar()
+    },
+    preset(nome: PresetNome) {
+      p.matrix = PRESETS[nome](p.colors)
+      acoes.reset()
+    },
+    // muda um parâmetro; quantidade e cores reiniciam as posições (cores também sorteia matriz)
+    definir<K extends keyof Params>(k: K, v: Params[K]) {
+      p[k] = v
+      if (k === 'colors') p.matrix = randomMatrix(p.colors)
+      if (k === 'count' || k === 'colors') acoes.reset()
+      else atualizar()
+    },
+    // soma `delta` à regra i→j (limitada a −1..1)
+    editar(i: number, j: number, delta: number) {
+      const k = i * p.colors + j
+      p.matrix[k] = clamp1(p.matrix[k] + delta)
+      atualizar()
+    },
+    // valor exato da regra i→j
+    fixar(i: number, j: number, v: number) {
+      p.matrix[i * p.colors + j] = clamp1(v)
+      atualizar()
+    },
+    alternarPausa() {
+      p.paused = !p.paused
+      atualizar()
+    },
+    passo() {
+      p.paused = true
+      step(estado.current!, p)
+      atualizar()
+    },
+    // grava a configuração na URL e tenta copiar; false se o navegador bloquear a cópia
+    async compartilhar() {
+      history.replaceState(null, '', '#/sim?' + encode(p))
+      try {
+        await navigator.clipboard.writeText(location.href)
+        return true
+      } catch {
+        return false
+      }
+    },
+  }
+
+  return { params: p, acoes, versao }
+}

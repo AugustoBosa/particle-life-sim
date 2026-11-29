@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particle Life: risografia (mock-up)</title>
+<meta name="description" content="Simulador de particle life: regras simples, comportamento vivo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..150,100..900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --papel: #E9E8E3;
+  --papel-escuro: #DCDAD3;
+  --tinta: #1D1D1B;
+  --tinta-2: #4D4C47;
+  --azul: #0078BF;
+  --azul-escuro: #006AAB;
+  --rosa: #FF48B0;
+  --verde: #00A95C;
+  --nav-h: 64px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scrollbar-color: var(--tinta) var(--papel-escuro); scrollbar-width: thin; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--papel); color: var(--tinta);
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.55;
+  overflow-x: hidden;
+}
+figure { margin: 0; }
+p { margin: 0 0 1em; max-width: 62ch; }
+h1, h2 {
+  font-family: Anybody, system-ui, sans-serif; font-weight: 800; font-stretch: 110%;
+  text-transform: uppercase; line-height: .95; margin: 0; letter-spacing: .01em;
+}
+[hidden] { display: none !important; }
+::selection { background: var(--rosa); color: var(--tinta); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--papel-escuro); }
+::-webkit-scrollbar-thumb { background: var(--tinta); border: 2px solid var(--papel-escuro); }
+:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+a { color: inherit; }
+kbd {
+  font-family: "Atkinson Hyperlegible", sans-serif; font-weight: 700; font-size: .9rem;
+  border: 1.5px solid var(--tinta); background: var(--papel); padding: 0 6px; min-width: 1.8em; display: inline-block; text-align: center;
+}
+.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+
+/* navegação */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--nav-h); z-index: 50;
+  background: var(--papel); border-bottom: 2px solid var(--tinta);
+  display: flex; align-items: center; gap: clamp(12px, 2.4vw, 36px); padding: 0 4vw;
+}
+.marca {
+  font-family: Anybody, sans-serif; font-weight: 900; font-stretch: 120%; text-transform: uppercase;
+  font-size: 1.1rem; text-decoration: none; letter-spacing: .02em; white-space: nowrap;
+}
+.links { display: flex; align-items: center; gap: clamp(14px, 2.2vw, 30px); margin-left: auto; }
+.links a { text-decoration: none; font-weight: 700; padding: 6px 0; border-bottom: 3px solid transparent; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.links a:hover { border-bottom-color: var(--tinta); }
+.links a[aria-current="page"] { border-bottom-color: var(--azul); }
+.idioma {
+  font: inherit; font-size: .95rem; font-weight: 700; color: var(--tinta); background: var(--papel);
+  border: 2px solid var(--tinta); border-radius: 0; padding: 5px 8px; cursor: pointer;
+}
+
+/* tela inicial */
+.hero {
+  position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 4vw;
+  align-items: end; padding: calc(var(--nav-h) + 2vh) 4vw 4vh;
+}
+.sim-fundo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.titulo {
+  grid-column: 1; grid-row: 1; align-self: end; position: relative; z-index: 1;
+  display: grid; margin: 0; font-family: Anybody, sans-serif; font-weight: 900; font-stretch: 120%;
+  font-size: clamp(3rem, 7.2vw, 8rem); line-height: .86; white-space: nowrap; text-transform: uppercase;
+  letter-spacing: -.005em;
+}
+.titulo .tinta { grid-area: 1 / 1; mix-blend-mode: multiply; }
+.titulo .rosa { color: var(--rosa); }
+.titulo .azul { color: var(--azul); transform: translate(.045em, .045em); }
+.ficha {
+  grid-column: 2; grid-row: 1; align-self: center; position: relative; z-index: 1;
+  background: var(--papel-escuro); border: 2px solid var(--tinta);
+  padding: clamp(20px, 2.2vw, 30px); display: grid; gap: 18px;
+}
+.ficha .matriz { width: min(100%, 28vh); }
+.frase {
+  font-family: Anybody, sans-serif; font-weight: 800; font-stretch: 110%; text-transform: uppercase;
+  font-size: clamp(1.5rem, 2.3vw, 2.2rem); line-height: 1.02; margin: 0; max-width: none;
+}
+.acoes { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 10px; font: inherit; font-weight: 700; font-size: 1.2rem; line-height: 1.2;
+  padding: 12px 20px; text-decoration: none; border: 2px solid var(--tinta); border-radius: 0; cursor: pointer;
+}
+.btn-primario { background: var(--azul); border-color: var(--azul); color: var(--papel); }
+.btn-primario:hover { background: var(--azul-escuro); border-color: var(--azul-escuro); }
+.btn-secundario { background: transparent; color: var(--tinta); }
+.btn-secundario:hover { background: var(--tinta); color: var(--papel); }
+
+/* matriz (mini e editor) */
+.matriz { display: grid; gap: 1px; background: var(--tinta); border: 2px solid var(--tinta); }
+.matriz .cab { background: var(--papel-escuro); display: grid; place-items: center; min-width: 0; }
+.matriz .gota { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.matriz .cel { position: relative; background: var(--papel); border: 0; margin: 0; padding: 0; aspect-ratio: 1; min-width: 0; display: block; font: inherit; }
+button.cel { cursor: pointer; }
+button.cel:hover { background: #F6F5F1; }
+.matriz .cel:focus-visible { outline: 3px solid var(--azul); outline-offset: -3px; z-index: 1; }
+.matriz .marca { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; width: 0; height: 0; }
+
+/* telas de texto */
+main { display: block; }
+.tela { position: relative; }
+.sobre-topo {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 4vw; align-items: end;
+  padding: calc(var(--nav-h) + 7vh) 4vw 5vh; border-bottom: 2px solid var(--tinta);
+}
+.sobre-topo h1 { font-size: clamp(2.6rem, 6.2vw, 6.4rem); }
+.lede { font-size: 1.25rem; margin: 0; }
+.bloco {
+  display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); gap: 4vw; align-items: center;
+  padding: 7vh 4vw; border-bottom: 1px solid var(--tinta);
+}
+.bloco.inverso { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); }
+.bloco.inverso .fig { order: -1; }
+.bloco h2 { font-size: clamp(1.8rem, 3.1vw, 3rem); margin-bottom: .6em; }
+.bloco .texto p { font-size: 1.12rem; }
+.fig { position: relative; }
+.fig canvas {
+  display: block; width: 100%; height: clamp(320px, 62vh, 600px);
+  background: var(--papel); border: 2px solid var(--tinta);
+}
+.anota { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.anota path { fill: none; stroke: var(--rosa); stroke-width: 3.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.nota {
+  position: absolute; transform: translateY(-50%); background: var(--papel); color: var(--tinta);
+  font-weight: 700; font-size: 1.02rem; line-height: 1.2; padding: 3px 7px; white-space: nowrap;
+}
+.plot { display: block; width: 100%; height: auto; margin-top: 1.4em; overflow: visible; }
+.plot .eixo { stroke: var(--tinta); stroke-width: 1.5; }
+.plot .guia { stroke: var(--tinta); stroke-width: 1; stroke-dasharray: 4 4; }
+.plot .c-atrai { fill: none; stroke: var(--verde); stroke-width: 3.5; }
+.plot .c-repele { fill: none; stroke: var(--rosa); stroke-width: 3.5; }
+.plot text { font-family: "Atkinson Hyperlegible", sans-serif; font-size: 14px; fill: var(--tinta); }
+
+/* simulador */
+.tela-sim { position: fixed; inset: 0; z-index: 0; }
+#sim-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.painel {
+  position: fixed; top: var(--nav-h); right: 0; bottom: 0; width: min(360px, 100%); z-index: 10;
+  background: var(--papel-escuro); border-left: 2px solid var(--tinta); overflow-y: auto;
+}
+.painel-alca { display: none; }
+.painel-corpo { display: block; }
+.painel section { padding: 18px 20px 20px; border-bottom: 1px solid var(--tinta); }
+.painel-topo h1 { font-size: 1.7rem; }
+.painel-topo p { font-size: .98rem; color: var(--tinta-2); margin: 8px 0 0; }
+.sub { font-family: Anybody, sans-serif; font-weight: 800; font-stretch: 110%; text-transform: uppercase; font-size: 1.02rem; margin: 0 0 8px; letter-spacing: .03em; }
+.dica { font-size: .95rem; color: var(--tinta-2); margin: 0 0 12px; max-width: none; }
+#matriz { grid-template-columns: 24px repeat(6, minmax(0, 1fr)); }
+#leitura { font-weight: 700; font-size: 1rem; min-height: 1.5em; margin: 10px 0 0; max-width: none; }
+.ajuste { display: grid; gap: 4px; margin-bottom: 14px; }
+.ajuste-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-weight: 700; }
+.ajuste-topo output { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.ajuste small { font-size: .9rem; color: var(--tinta-2); line-height: 1.3; }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer;
+  accent-color: var(--azul);
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--tinta); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; background: var(--azul); border: 0; border-radius: 0; }
+input[type="range"]::-moz-range-track { height: 2px; background: var(--tinta); }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; background: var(--azul); border: 0; border-radius: 0; }
+input[type="range"]:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+.acoes-sim { display: flex; flex-wrap: wrap; gap: 8px; }
+.botao {
+  display: inline-flex; align-items: center; gap: 8px; font: inherit; font-weight: 700; font-size: 1rem;
+  background: transparent; color: var(--tinta); border: 2px solid var(--tinta); border-radius: 0; padding: 7px 11px; cursor: pointer;
+}
+.botao:hover { background: var(--tinta); color: var(--papel); }
+.botao .ic { width: 18px; height: 18px; }
+.modo { display: inline-flex; border: 2px solid var(--tinta); margin-top: 12px; }
+.modo span, .modo a { font-weight: 700; padding: 6px 14px; text-decoration: none; }
+.modo span { background: var(--tinta); color: var(--papel); }
+.modo a { background: transparent; color: var(--tinta); border-left: 2px solid var(--tinta); }
+.modo a:hover { background: var(--tinta); color: var(--papel); }
+.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 -20px; border-top: 1px solid var(--tinta); border-bottom: 1px solid var(--tinta); }
+.preset { position: relative; background: var(--papel); border: 0; border-right: 1px solid var(--tinta); padding: 0; margin: 0; cursor: pointer; font: inherit; color: var(--tinta); text-align: left; min-width: 0; }
+.preset:last-child { border-right: 0; }
+.preset canvas { display: block; width: 100%; height: 112px; }
+.preset span { display: flex; align-items: center; gap: 6px; padding: 7px 8px; font-weight: 700; font-size: .95rem; border-top: 1px solid var(--tinta); background: var(--papel); }
+.preset[aria-pressed="true"] span { background: var(--tinta); color: var(--papel); }
+.preset:hover span { text-decoration: underline; }
+.atalhos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: .98rem; }
+.atalhos li { display: flex; align-items: center; gap: 8px; }
+
+/* responsivo */
+@media (max-width: 1100px) {
+  .bloco { gap: 3vw; }
+}
+@media (max-width: 600px) {
+  :root { --nav-h: 100px; }
+  .nav { height: auto; flex-wrap: wrap; padding: 10px 16px 8px; gap: 8px 12px; }
+  .marca { margin-right: auto; font-size: 1rem; }
+  .links { order: 3; width: 100%; margin-left: 0; justify-content: space-between; gap: 8px; }
+  .links a { font-size: .98rem; }
+  .hero {
+    grid-template-columns: minmax(0, 1fr); align-content: end; gap: 20px;
+    padding: calc(var(--nav-h) + 4vh) 16px 16px;
+  }
+  .titulo {
+    grid-column: 1; grid-row: 1; align-self: start; white-space: normal;
+    font-size: 17vw; font-stretch: 100%; line-height: .9;
+  }
+  .ficha { grid-column: 1; grid-row: 2; align-self: end; padding: 18px; }
+  .frase { font-size: 1.45rem; }
+  .sobre-topo { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: calc(var(--nav-h) + 4vh) 16px 3vh; }
+  .bloco { grid-template-columns: minmax(0, 1fr); padding: 6vh 16px; gap: 22px; }
+  .bloco.inverso { grid-template-columns: minmax(0, 1fr); }
+  .bloco.inverso .fig { order: 0; }
+  .fig canvas { height: 300px; }
+  .nota { font-size: .95rem; }
+  .painel {
+    top: auto; left: 0; right: 0; width: 100%; height: 66vh; border-left: 0; border-top: 2px solid var(--tinta);
+    transform: translateY(calc(100% - 58px)); transition: transform .25s ease;
+  }
+  .painel[data-aberta="1"] { transform: translateY(0); }
+  .painel-alca {
+    display: flex; position: sticky; top: 0; z-index: 2; width: 100%; height: 58px; align-items: center; justify-content: space-between;
+    background: var(--papel); border: 0; border-bottom: 2px solid var(--tinta); font: inherit; font-weight: 700; padding: 0 16px; cursor: pointer; color: var(--tinta);
+  }
+  .painel-alca .ic { transition: transform .25s ease; }
+  .painel-alca[aria-expanded="true"] .ic { transform: rotate(180deg); }
+  .painel section { padding: 16px 16px 18px; }
+  .painel-topo h1 { font-size: 1.4rem; }
+  .presets { margin: 0 -16px; }
+  .atalhos { grid-template-columns: 1fr; }
+  .preset canvas { height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a class="marca" href="#inicio">Particle Life</a>
+  <nav class="links" aria-label="Principal">
+    <a href="#inicio" data-nav="inicio">Início</a>
+    <a href="#sobre" data-nav="sobre">Sobre</a>
+    <a href="#sim" data-nav="sim">Simulador</a>
+    <a href="../?3d"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" data-icone="cubo"></svg>3D</a>
+  </nav>
+  <select class="idioma" aria-label="Idioma">
+    <option value="pt" selected>Português</option>
+    <option value="en">English</option>
+    <option value="es">Español</option>
+    <option value="fr">Français</option>
+    <option value="de">Deutsch</option>
+    <option value="it">Italiano</option>
+  </select>
+</header>
+
+<main id="conteudo">
+
+  <!-- Início -->
+  <section class="hero tela" data-tela="inicio" id="inicio" aria-labelledby="titulo-inicio">
+    <canvas class="sim-fundo" id="sim-hero" role="img" aria-label="Simulação de partículas em andamento"></canvas>
+    <h1 class="titulo" id="titulo-inicio"><span class="tinta rosa">Particle Life</span><span class="tinta azul" aria-hidden="true">Particle Life</span></h1>
+    <div class="ficha">
+      <p class="frase">Regras simples. Comportamento vivo.</p>
+      <p>Partículas de cores diferentes atraem ou repelem umas às outras, segundo uma tabela de regras. Ninguém programou o padrão: aglomerados, cobras e órbitas aparecem sozinhos.</p>
+      <div class="matriz" id="matriz-hero" aria-hidden="true" style="grid-template-columns: 24px repeat(6, minmax(0, 1fr));"></div>
+      <div class="acoes">
+        <a class="btn btn-primario" href="#sim">Abrir simulador</a>
+        <a class="btn btn-secundario" href="#sobre">O que é isto?</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sobre -->
+  <section class="tela" data-tela="sobre" id="sobre" aria-labelledby="titulo-sobre" hidden>
+    <header class="sobre-topo">
+      <h1 id="titulo-sobre">O que é Particle Life</h1>
+      <p class="lede">Um jogo de regras locais. Cada partícula só percebe as vizinhas mais próximas. O que aparece em grande escala é consequência dessas conversas pequenas.</p>
+    </header>
+
+    <article class="bloco">
+      <div class="texto">
+        <h2>Partículas e cores</h2>
+        <p>Cada partícula tem uma cor. Há de 2 a 8 cores diferentes, e cada uma se move empurrada e puxada só pelas vizinhas. A área é um toro: quem sai por uma borda volta pela oposta, então nada se perde.</p>
+      </div>
+      <figure class="fig">
+        <canvas id="sim-cores" aria-label="Partículas de seis cores se movendo"></canvas>
+        <svg class="anota" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M20 22 Q 30 34 42 44 M42 44 l-1.5 -6.5 M42 44 l-6.2 -1.4"/></svg>
+        <span class="nota" style="left: 6%; top: 18%;">estas se atraem</span>
+      </figure>
+    </article>
+
+    <article class="bloco inverso">
+      <div class="texto">
+        <h2>A matriz de regras</h2>
+        <p>Uma tabela N×N diz como cada cor reage a cada outra. A linha é a cor que reage; a coluna, a que influencia. Positivo atrai (verde), negativo repele (rosa). Mudar um número muda o comportamento inteiro.</p>
+      </div>
+      <figure class="fig">
+        <canvas id="sim-matriz" aria-label="Partículas de quatro cores em órbitas"></canvas>
+        <svg class="anota" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M74 80 Q 62 66 54 58 M54 58 l 1.2 6.5 M54 58 l 6.4 1"/></svg>
+        <span class="nota" style="left: 44%; top: 88%; transform: translate(-100%, -50%);">verde atrai, rosa repele</span>
+      </figure>
+    </article>
+
+    <article class="bloco">
+      <div class="texto">
+        <h2>Atrair e repelir</h2>
+        <p>De perto, todas se repelem para não se sobrepor. Numa faixa do meio, a regra decide: atrai ou repele. Longe, nada acontece. O gráfico mostra a força entre duas partículas.</p>
+        <svg class="plot" viewBox="0 0 400 200" role="img" aria-label="Curva de força: perto repele; no meio atrai ou repele conforme a regra; longe a força é zero.">
+          <line class="eixo" x1="40" y1="100" x2="380" y2="100"></line>
+          <line class="eixo" x1="40" y1="8" x2="40" y2="192"></line>
+          <line class="guia" x1="142" y1="8" x2="142" y2="192"></line>
+          <path id="curva-atrai" class="c-atrai"></path>
+          <path id="curva-repele" class="c-repele"></path>
+          <text x="48" y="22">verde: regra positiva, atrai</text>
+          <text x="48" y="40">rosa: regra negativa, repele</text>
+          <text x="46" y="196">perto</text>
+          <text x="320" y="94">longe</text>
+          <text x="146" y="18">faixa do meio</text>
+        </svg>
+      </div>
+      <figure class="fig">
+        <canvas id="sim-forca" aria-label="Partículas de três cores formando aglomerados"></canvas>
+        <svg class="anota" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M16 84 Q 26 70 36 60 M36 60 l 0.5 6.4 M36 60 l 6.2 -0.2"/></svg>
+        <span class="nota" style="left: 6%; top: 90%; transform: translateY(-100%);">de perto, afastam-se</span>
+      </figure>
+    </article>
+
+    <article class="bloco inverso">
+      <div class="texto">
+        <h2>Emergência</h2>
+        <p>Ninguém programou aglomerados, cobras ou órbitas. Cada partícula só olha para as vizinhas, e o padrão grande nasce da soma dessas conversas pequenas. Isso é emergência.</p>
+      </div>
+      <figure class="fig">
+        <canvas id="sim-emergencia" aria-label="Partículas de cinco cores formando cobras"></canvas>
+        <svg class="anota" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M80 18 Q 66 26 56 38 M56 38 l 3.6 -5.6 M56 38 l 6.6 2.8"/></svg>
+        <span class="nota" style="left: 36%; top: 12%;">padrão que ninguém desenhou</span>
+      </figure>
+    </article>
+  </section>
+
+  <!-- Simulador -->
+  <section class="tela-sim" data-tela="sim" id="sim" aria-label="Simulador" hidden>
+    <canvas id="sim-canvas" role="img" aria-label="Simulação de partículas em tela cheia"></canvas>
+
+    <aside class="painel" id="painel" data-aberta="0" aria-label="Controles da simulação">
+      <button class="painel-alca" id="painel-alca" type="button" aria-expanded="false" aria-controls="painel-corpo">
+        <span>Regras e ajustes</span>
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" data-icone="chevron"></svg>
+      </button>
+
+      <div class="painel-corpo" id="painel-corpo">
+        <section class="painel-topo">
+          <h1>Simulador</h1>
+          <p>Partículas de 2 a 8 cores. As regras são a tabela abaixo.</p>
+        </section>
+
+        <section aria-labelledby="t-matriz">
+          <h2 class="sub" id="t-matriz">Tabela de regras</h2>
+          <p class="dica">Linha reage, coluna influencia. Clique soma 0,2. Botão direito ou a tecla - subtrai 0,2.</p>
+          <div class="matriz" id="matriz"></div>
+          <p id="leitura" aria-live="polite"></p>
+        </section>
+
+        <section aria-labelledby="t-ajustes">
+          <h2 class="sub" id="t-ajustes">Ajustes</h2>
+
+          <div class="ajuste">
+            <label class="ajuste-topo" for="s-part"><span>Partículas</span><output id="v-part"></output></label>
+            <input type="range" id="s-part" min="0" max="1000" step="1">
+            <small>De 500 a 20 mil. Mais partículas, mais pesado.</small>
+          </div>
+          <div class="ajuste">
+            <label class="ajuste-topo" for="s-cores"><span>Cores</span><output id="v-cores"></output></label>
+            <input type="range" id="s-cores" min="2" max="8" step="1">
+            <small>De 2 a 8. A tabela cresce ou encolhe com elas.</small>
+          </div>
+          <div class="ajuste">
+            <label class="ajuste-topo" for="s-raio"><span>Raio</span><output id="v-raio"></output></label>
+            <input type="range" id="s-raio" min="0.02" max="0.15" step="0.005">
+            <small>Até onde cada partícula percebe as vizinhas.</small>
+          </div>
+          <div class="ajuste">
+            <label class="ajuste-topo" for="s-atrito"><span>Atrito</span><output id="v-atrito"></output></label>
+            <input type="range" id="s-atrito" min="0.005" max="0.2" step="0.005">
+            <small>Meia-vida da velocidade. Menor, mais agitado.</small>
+          </div>
+          <div class="ajuste">
+            <label class="ajuste-topo" for="s-forca"><span>Força</span><output id="v-forca"></output></label>
+            <input type="range" id="s-forca" min="1" max="30" step="1">
+            <small>Intensidade das atrações e repulsões.</small>
+          </div>
+          <div class="ajuste">
+            <label class="ajuste-topo" for="s-rastro"><span>Rastro</span><output id="v-rastro"></output></label>
+            <input type="range" id="s-rastro" min="0" max="0.9" step="0.05">
+            <small>Quanto dos quadros anteriores fica na tela.</small>
+          </div>
+          <div class="ajuste">
+            <label class="ajuste-topo" for="s-tinta"><span>Sobreposição de tinta</span><output id="v-tinta"></output></label>
+            <input type="range" id="s-tinta" min="0" max="100" step="1">
+            <small>Quanto as tintas se misturam onde se sobrepõem.</small>
+          </div>
+        </section>
+
+        <section aria-labelledby="t-acoes">
+          <h2 class="sub" id="t-acoes">Ações</h2>
+          <div class="acoes-sim">
+            <button class="botao" id="b-pausa" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" data-icone="pausa"></svg><span>Pausar</span></button>
+            <button class="botao" id="b-passo" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" data-icone="passo"></svg><span>Passo</span></button>
+            <button class="botao" id="b-reset" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" data-icone="reset"></svg><span>Resetar</span></button>
+            <button class="botao" id="b-dados" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" data-icone="dados"></svg><span>Randomizar</span></button>
+            <button class="botao" id="b-copiar" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" data-icone="link"></svg><span>Copiar link</span></button>
+          </div>
+          <div class="modo" role="group" aria-label="Modo de visualização">
+            <span aria-current="true">2D</span>
+            <a href="../?3d">3D</a>
+          </div>
+        </section>
+
+        <section aria-labelledby="t-padroes">
+          <h2 class="sub" id="t-padroes">Padrões</h2>
+          <div class="presets">
+            <button class="preset" type="button" data-preset="aglomerados" aria-pressed="false">
+              <canvas data-preset-canvas="aglomerados" aria-hidden="true"></canvas>
+              <span><kbd>1</kbd>aglomerados</span>
+            </button>
+            <button class="preset" type="button" data-preset="cobras" aria-pressed="false">
+              <canvas data-preset-canvas="cobras" aria-hidden="true"></canvas>
+              <span><kbd>2</kbd>cobras</span>
+            </button>
+            <button class="preset" type="button" data-preset="órbitas" aria-pressed="false">
+              <canvas data-preset-canvas="órbitas" aria-hidden="true"></canvas>
+              <span><kbd>3</kbd>órbitas</span>
+            </button>
+          </div>
+        </section>
+
+        <section aria-labelledby="t-atalhos">
+          <h2 class="sub" id="t-atalhos">Atalhos</h2>
+          <ul class="atalhos">
+            <li><kbd>Espaço</kbd> pausa</li>
+            <li><kbd>R</kbd> reseta</li>
+            <li><kbd>M</kbd> randomiza</li>
+            <li><kbd>→</kbd> passo</li>
+            <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> padrões</li>
+            <li><kbd>-</kbd> na tabela</li>
+          </ul>
+        </section>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script type="module">
+import { createSim, PRESETS, randomMatrix } from './sim2d.js';
+import { force } from '../src/physics.js';
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+
+const PAPEL = '#E9E8E3';
+const TINTAS = ['#FF48B0', '#0078BF', '#FFE800', '#00A95C', '#FF6C2F', '#765BA7', '#00838A', '#C8102E'];
+const NOMES = ['rosa', 'azul', 'amarelo', 'verde', 'laranja', 'roxo', 'verde-azulado', 'vermelho'];
+const VERDE = '#00A95C', ROSA = '#FF48B0';
+const ROTAS = ['inicio', 'sobre', 'sim'];
+const PRESET_KEYS = ['aglomerados', 'cobras', 'órbitas'];
+const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const ICONES = {
+  pausa: '<path d="M8 5v14M16 5v14"/>',
+  play: '<path d="M7 5l12 7-12 7z"/>',
+  passo: '<path d="M5 5l10 7-10 7zM19 5v14"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/>',
+  dados: '<path d="M3 7h3.5c4.5 0 5.5 10 10 10H21M3 17h3.5c1.6 0 2.7-1.4 3.5-3.4M21 7h-3.5c-1.6 0-2.7 1.4-3.5 3.4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  cubo: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
+};
+const pintaIcones = (raiz = document) => raiz.querySelectorAll('[data-icone]').forEach((el) => { el.innerHTML = ICONES[el.dataset.icone]; });
+pintaIcones();
+
+const dec = (v, d = 2) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: 3 });
+const fmtRegra = (v) => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',');
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const rota = () => (ROTAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio');
+
+// contagem em escala logarítmica: slider 0..1000 -> 500..20000
+const contaDe = (v) => Math.round((500 * Math.pow(40, v / 1000)) / 50) * 50;
+const sliderDe = (c) => Math.round((1000 * Math.log(c / 500)) / Math.log(40));
+
+// ---------- simulações ----------
+const base = { palette: TINTAS, background: PAPEL, blend: 'multiply', alpha: 0.85, dot: 2.4 };
+const minis = []; // { sim, tela }: pausadas fora da tela onde aparecem
+function miniSim(canvas, tela, opts) {
+  const sim = createSim(canvas, { ...base, dot: 2.2, decorative: true, ...opts });
+  minis.push({ sim, tela });
+  return sim;
+}
+
+const hero = miniSim($('#sim-hero'), 'inicio', { count: 2200, colors: 6, matrix: randomMatrix(6), dot: 2.4 });
+miniSim($('#sim-cores'), 'sobre', { count: 700, colors: 6, matrix: randomMatrix(6) });
+miniSim($('#sim-matriz'), 'sobre', { count: 600, colors: 4, matrix: PRESETS.órbitas(4) });
+miniSim($('#sim-forca'), 'sobre', { count: 700, colors: 3, matrix: PRESETS.aglomerados(3) });
+miniSim($('#sim-emergencia'), 'sobre', { count: 1200, colors: 5, matrix: PRESETS.cobras(5) });
+for (const k of PRESET_KEYS) {
+  miniSim($(`[data-preset-canvas="${k}"]`), 'sim', { count: 700, colors: 6, matrix: PRESETS[k](6), dot: 2 });
+}
+
+const main = createSim($('#sim-canvas'), { ...base, count: 2500, colors: 6, matrix: PRESETS.cobras(6) });
+let presetAtivo = 'cobras';
+let pausadoPeloUsuario = false;
+
+// ---------- matriz (mini e editor) ----------
+function criaMatriz(el, { editavel = false, aoAjustar = () => {}, aoFocar = () => {} } = {}) {
+  let n = 0, celulas = [];
+  const gota = (cor) => {
+    const g = document.createElement('span');
+    g.className = 'gota';
+    g.style.setProperty('--c', cor);
+    return g;
+  };
+  const cab = (cor) => {
+    const d = document.createElement('span');
+    d.className = 'cab';
+    d.append(gota(cor));
+    return d;
+  };
+  function monta(k) {
+    n = k; celulas = [];
+    el.replaceChildren();
+    el.style.gridTemplateColumns = `24px repeat(${k}, minmax(0, 1fr))`;
+    el.append(Object.assign(document.createElement('span'), { className: 'cab' }));
+    for (let j = 0; j < k; j++) el.append(cab(TINTAS[j]));
+    for (let i = 0; i < k; i++) {
+      el.append(cab(TINTAS[i]));
+      for (let j = 0; j < k; j++) {
+        const c = document.createElement(editavel ? 'button' : 'span');
+        c.className = 'cel';
+        if (editavel) {
+          c.type = 'button';
+          c.addEventListener('click', (e) => aoAjustar(i, j, e.shiftKey ? -0.2 : 0.2));
+          c.addEventListener('contextmenu', (e) => { e.preventDefault(); aoAjustar(i, j, -0.2); });
+          c.addEventListener('keydown', (e) => { if (e.key === '-') { e.preventDefault(); aoAjustar(i, j, -0.2); } });
+          c.addEventListener('focus', () => aoFocar(i, j));
+        }
+        c.append(Object.assign(document.createElement('i'), { className: 'marca' }));
+        el.append(c);
+        celulas.push(c);
+      }
+    }
+  }
+  function pinta(c, v, i, j) {
+    const m = c.firstChild, tam = Math.abs(v) * 100 + '%';
+    m.style.width = tam;
+    m.style.height = tam;
+    m.style.background = v < 0 ? ROSA : VERDE;
+    if (editavel) c.setAttribute('aria-label', `${cap(NOMES[i])} reage a ${NOMES[j]}: ${fmtRegra(v)}`);
+  }
+  return {
+    atualiza(k, m) {
+      if (k !== n) monta(k);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) pinta(celulas[i * n + j], m[i * n + j], i, j);
+    },
+  };
+}
+
+const leitura = $('#leitura');
+function mostraLeitura(i, j) {
+  const k = main.params.colors, v = main.params.matrix[i * k + j];
+  const efeito = v > 0 ? 'atrai' : v < 0 ? 'repele' : 'não afeta';
+  leitura.textContent = `${cap(NOMES[i])} reage a ${NOMES[j]}: ${fmtRegra(v)}, ${efeito}.`;
+}
+function ajustaCelula(i, j, d) {
+  const k = main.params.colors, m = main.params.matrix, idx = i * k + j;
+  m[idx] = Math.max(-1, Math.min(1, Math.round((m[idx] + d) * 100) / 100));
+  presetAtivo = null; sincronizaPresets();
+  matriz.atualiza(k, m);
+  mostraLeitura(i, j);
+}
+const matriz = criaMatriz($('#matriz'), { editavel: true, aoAjustar: ajustaCelula, aoFocar: mostraLeitura });
+const sincronizaMatriz = () => matriz.atualiza(main.params.colors, main.params.matrix);
+const heroMatriz = criaMatriz($('#matriz-hero'));
+heroMatriz.atualiza(6, hero.params.matrix);
+
+// ---------- curva de força (física real, função force) ----------
+const KX0 = 40, KX1 = 380, KY0 = 100, KAMP = 80;
+function curva(a) {
+  let d = '';
+  for (let t = 0; t <= 100; t++) {
+    const r = t / 100;
+    const x = KX0 + r * (KX1 - KX0), y = KY0 - force(r, a) * KAMP;
+    d += `${t ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d;
+}
+$('#curva-atrai').setAttribute('d', curva(1));
+$('#curva-repele').setAttribute('d', curva(-1));
+
+// ---------- roteamento ----------
+function ajustaPausa() {
+  main.params.paused = rota() !== 'sim' || pausadoPeloUsuario;
+  sincronizaPausa();
+}
+function mostrar() {
+  const r = rota();
+  $$('[data-tela]').forEach((s) => { s.hidden = s.dataset.tela !== r; });
+  $$('[data-nav]').forEach((a) => {
+    if (a.dataset.nav === r) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  for (const m of minis) m.sim.params.paused = m.tela !== r || reduzir;
+  ajustaPausa();
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', mostrar);
+
+// ---------- controles do simulador ----------
+const saida = (id, t) => { $(`#v-${id}`).textContent = t; };
+function liga(id, { texto, aoMudar, aoSoltar }) {
+  const s = $(`#s-${id}`);
+  s.addEventListener('input', () => { saida(id, texto(+s.value)); aoMudar?.(+s.value); });
+  if (aoSoltar) s.addEventListener('change', () => aoSoltar(+s.value));
+}
+
+liga('part', {
+  texto: (v) => dec(contaDe(v), 0),
+  aoSoltar: (v) => main.setCount(contaDe(v)),
+});
+liga('cores', {
+  texto: (n) => String(n),
+  aoMudar: (n) => {
+    const antiga = main.params.matrix, k = main.params.colors;
+    if (n === k) return;
+    main.setColors(n);
+    const nova = new Float32Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      nova[i * n + j] = i < k && j < k ? antiga[i * k + j] : Math.round((Math.random() * 2 - 1) * 10) / 10;
+    }
+    main.setMatrix(nova);
+    presetAtivo = null; sincronizaPresets(); sincronizaMatriz();
+  },
+});
+liga('raio', { texto: (v) => dec(v, 3), aoMudar: (v) => { main.params.rMax = v; } });
+liga('atrito', { texto: (v) => dec(v, 3), aoMudar: (v) => { main.params.frictionHalfLife = v; } });
+liga('forca', { texto: (v) => String(v), aoMudar: (v) => { main.params.forceFactor = v; } });
+liga('rastro', { texto: (v) => dec(v, 2) }); // visual no mock: o helper não expõe o rastro ao vivo
+liga('tinta', { texto: (v) => `${v}%` }); // visual no mock: idem para a sobreposição
+
+function sincronizaSliders() {
+  $('#s-part').value = sliderDe(main.params.count); saida('part', dec(main.params.count, 0));
+  $('#s-cores').value = main.params.colors; saida('cores', String(main.params.colors));
+  $('#s-raio').value = main.params.rMax; saida('raio', dec(main.params.rMax, 3));
+  $('#s-atrito').value = main.params.frictionHalfLife; saida('atrito', dec(main.params.frictionHalfLife, 3));
+  $('#s-forca').value = main.params.forceFactor; saida('forca', String(main.params.forceFactor));
+  $('#s-rastro').value = 0; saida('rastro', dec(0, 2));
+  $('#s-tinta').value = 85; saida('tinta', '85%');
+}
+
+function sincronizaPresets() {
+  $$('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === presetAtivo)));
+}
+function aplicaPreset(k) {
+  main.setMatrix(PRESETS[k](main.params.colors));
+  presetAtivo = k;
+  sincronizaMatriz(); sincronizaPresets();
+}
+$$('[data-preset]').forEach((b) => b.addEventListener('click', () => aplicaPreset(b.dataset.preset)));
+
+function sincronizaPausa() {
+  const b = $('#b-pausa');
+  b.querySelector('svg').dataset.icone = pausadoPeloUsuario ? 'play' : 'pausa';
+  b.querySelector('span').textContent = pausadoPeloUsuario ? 'Continuar' : 'Pausar';
+  pintaIcones(b);
+}
+function togglePausa() { pausadoPeloUsuario = !pausadoPeloUsuario; ajustaPausa(); }
+function passo() { main.stepOnce(); pausadoPeloUsuario = true; ajustaPausa(); }
+function resetar() { main.reset(); }
+function randomizar() {
+  main.randomize();
+  presetAtivo = null; sincronizaPresets(); sincronizaMatriz();
+}
+
+async function copiaLink() {
+  const p = main.params;
+  const q = new URLSearchParams({
+    n: p.count, c: p.colors, r: p.rMax, a: p.frictionHalfLife, f: p.forceFactor,
+    m: Array.from(p.matrix, (v) => v.toFixed(1)).join(','),
+  });
+  const url = `${location.href.split('#')[0]}?${q}#sim`;
+  const rotulo = $('#b-copiar span');
+  try {
+    await navigator.clipboard.writeText(url);
+    rotulo.textContent = 'Link copiado';
+  } catch {
+    rotulo.textContent = 'Não consegui copiar';
+  }
+  setTimeout(() => { rotulo.textContent = 'Copiar link'; }, 1800);
+}
+
+$('#b-pausa').addEventListener('click', togglePausa);
+$('#b-passo').addEventListener('click', passo);
+$('#b-reset').addEventListener('click', resetar);
+$('#b-dados').addEventListener('click', randomizar);
+$('#b-copiar').addEventListener('click', copiaLink);
+
+$('#painel-alca').addEventListener('click', () => {
+  const p = $('#painel'), abrir = p.dataset.aberta !== '1';
+  p.dataset.aberta = abrir ? '1' : '0';
+  $('#painel-alca').setAttribute('aria-expanded', String(abrir));
+});
+
+// atalhos: ignorados enquanto o foco estiver num campo de texto ou seleção
+addEventListener('keydown', (e) => {
+  if (rota() !== 'sim' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest?.('input, select, textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); togglePausa(); }
+  else if (k === 'r') resetar();
+  else if (k === 'm') randomizar();
+  else if (k === '1' || k === '2' || k === '3') aplicaPreset(PRESET_KEYS[+k - 1]);
+  else if (e.key === 'ArrowRight') { e.preventDefault(); passo(); }
+});
+
+// estado inicial
+sincronizaSliders();
+sincronizaMatriz();
+sincronizaPresets();
+mostrar();
+</script>
+</body>
+</html>

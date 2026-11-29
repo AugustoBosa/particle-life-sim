@@ -1,0 +1,330 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { ChevronDown, Link2, Pause, Play, RotateCcw, Shuffle, StepForward } from 'lucide-react'
+import { num, tr } from '../i18n'
+import { Fiacao } from '../components/Fiacao'
+import { QuadroForcas } from '../components/QuadroForcas'
+import { CarrosselPresets } from '../components/CarrosselPresets'
+import { Secao } from '../components/Secao'
+import { NOMES_PRESETS, dims, useSimulador, type PresetNome } from '../useSimulador'
+import './Simulador.css'
+
+// Campo deslizante. Sem `aoSoltar`: aplica a cada mudança (`aoMudar`).
+// Com `aoSoltar`: mostra o rascunho enquanto arrasta e aplica só ao soltar (teclado ou ponteiro).
+type AjusteProps = {
+  nome: string
+  valor: number
+  min: number
+  max: number
+  step: number
+  formato: (v: number) => string
+  aoMudar?: (v: number) => void
+  aoSoltar?: (v: number) => void
+}
+
+function Ajuste({ nome, valor, min, max, step, formato, aoMudar, aoSoltar }: AjusteProps) {
+  const [rascunho, setRascunho] = useState<number | null>(null)
+  const mostrado = rascunho ?? valor
+  const pct = ((mostrado - min) / (max - min)) * 100
+
+  const soltar = (v: number) => {
+    setRascunho(null)
+    if (v !== valor) aoSoltar?.(v)
+  }
+
+  return (
+    <label className="sim-ajuste">
+      <span className="sim-ajuste-topo">
+        <span>{nome}</span>
+        <output>{formato(mostrado)}</output>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={mostrado}
+        style={{ '--p': `${pct}%` } as CSSProperties}
+        onChange={(e) => {
+          const v = e.currentTarget.valueAsNumber
+          if (aoSoltar) setRascunho(v)
+          else aoMudar?.(v)
+        }}
+        onPointerUp={(e) => aoSoltar && soltar(e.currentTarget.valueAsNumber)}
+        onKeyUp={(e) => aoSoltar && soltar(e.currentTarget.valueAsNumber)}
+      />
+    </label>
+  )
+}
+
+export function Simulador() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  // a re-renderização vem do `versao` interno do hook a cada ação; não é preciso lê-lo aqui
+  const { params: p, acoes } = useSimulador(canvasRef)
+  const [presetAtual, setPresetAtual] = useState<PresetNome | null>(null)
+  const [info, setInfo] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [gaveta, setGaveta] = useState(false)
+  const timerAviso = useRef(0)
+
+  const aplicarPreset = (nome: PresetNome) => {
+    acoes.preset(nome)
+    setPresetAtual(nome)
+  }
+  const editar = (i: number, j: number, delta: number) => {
+    acoes.editar(i, j, delta)
+    setPresetAtual(null)
+  }
+  const fixar = (i: number, j: number, valor: number) => {
+    acoes.fixar(i, j, valor)
+    setPresetAtual(null)
+  }
+  const sortear = () => {
+    acoes.randomize()
+    setPresetAtual(null)
+  }
+  const copiar = async () => {
+    const ok = await acoes.compartilhar()
+    setAviso(ok ? tr('Link copiado', 'Link copied') : tr('Link na barra de endereço', 'Link in the address bar'))
+    clearTimeout(timerAviso.current)
+    timerAviso.current = window.setTimeout(() => setAviso(''), 2500)
+  }
+  useEffect(() => () => clearTimeout(timerAviso.current), [])
+
+  // atalhos no window; a função é trocada a cada render, então o listener lê sempre as ações atuais
+  const atalho = useRef<(e: KeyboardEvent) => void>(() => {})
+  atalho.current = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const alvo = e.target as HTMLElement | null
+    if (alvo?.closest('input, textarea, select, [contenteditable="true"]')) return
+    if (document.querySelector('dialog[open]')) return
+    // espaço num botão já dispara o clique dele: não duplica
+    if (e.key === ' ' && alvo?.closest('button, a')) return
+    if (e.key === ' ') {
+      e.preventDefault()
+      acoes.alternarPausa()
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      acoes.passo()
+    } else if (e.key === 'r' || e.key === 'R') {
+      acoes.reset()
+    } else if (e.key === 'm' || e.key === 'M') {
+      sortear()
+    } else if (/^[1-8]$/.test(e.key)) {
+      const nome = NOMES_PRESETS[Number(e.key) - 1]
+      if (nome) aplicarPreset(nome)
+    }
+  }
+  useEffect(() => {
+    const ouvir = (e: KeyboardEvent) => atalho.current(e)
+    window.addEventListener('keydown', ouvir)
+    return () => window.removeEventListener('keydown', ouvir)
+  }, [])
+
+  return (
+    <section className="sim" aria-label={tr('Simulador', 'Simulator')}>
+      <canvas
+        ref={canvasRef}
+        className="sim-canvas"
+        role="img"
+        aria-label={tr('Simulação de partículas em tela cheia', 'Full-screen particle simulation')}
+      />
+      <p className="sim-contador">
+        {tr('{n} partículas · {c} cores · {d}', '{n} particles · {c} colors · {d}', {
+          n: num(p.count),
+          c: p.colors,
+          d: dims === 3 ? '3D' : '2D',
+        })}
+      </p>
+      <div className={`aviso${aviso ? ' on' : ''}`} role="status" aria-live="polite">
+        {aviso}
+      </div>
+
+      <aside className={`sim-painel${gaveta ? ' aberta' : ''}`} aria-label={tr('Controles do simulador', 'Simulator controls')}>
+        <button type="button" className="sim-alca" aria-expanded={gaveta} aria-controls="sim-corpo" onClick={() => setGaveta((g) => !g)}>
+          <span className="sim-alca-grip" aria-hidden="true" />
+          <span>{tr('Controles', 'Controls')}</span>
+          <ChevronDown className="ico" aria-hidden="true" />
+        </button>
+
+        <div className="sim-painel-corpo" id="sim-corpo">
+          <Secao chave="controles" titulo={tr('Controles', 'Controls')}>
+            <div className="sim-acoes">
+              <button type="button" className="btn btn-primario sim-acao" onClick={() => acoes.alternarPausa()}>
+                {p.paused ? <Play className="ico" aria-hidden="true" /> : <Pause className="ico" aria-hidden="true" />}
+                <span>{p.paused ? tr('Continuar', 'Resume') : tr('Pausar', 'Pause')}</span>
+              </button>
+              <button type="button" className="btn btn-fantasma sim-acao" onClick={() => acoes.passo()}>
+                <StepForward className="ico" aria-hidden="true" />
+                <span>{tr('Passo', 'Step')}</span>
+              </button>
+              <button type="button" className="btn btn-fantasma sim-acao" onClick={() => acoes.reset()}>
+                <RotateCcw className="ico" aria-hidden="true" />
+                <span>{tr('Resetar', 'Reset')}</span>
+              </button>
+              <button type="button" className="btn btn-fantasma sim-acao" onClick={sortear}>
+                <Shuffle className="ico" aria-hidden="true" />
+                <span>{tr('Sortear', 'Shuffle')}</span>
+              </button>
+            </div>
+            <button type="button" className="btn btn-fantasma sim-copiar" onClick={copiar}>
+              <Link2 className="ico" aria-hidden="true" />
+              <span>{tr('Copiar link', 'Copy link')}</span>
+            </button>
+          </Secao>
+
+          <Secao chave="regras" titulo={tr('Regras', 'Rules')}>
+            <p className="sim-dica">
+              {tr(
+                'Linha: cor que reage. Coluna: cor que influencia. Clique soma 0,2 (subtrai, se "Toque diminui" estiver ligado). Botão direito subtrai 0,2.',
+                'Row: color that reacts. Column: color that influences. Click adds 0.2 (subtracts if "Tap decreases" is on). Right click subtracts 0.2.',
+              )}
+            </p>
+            <Fiacao
+              className="sim-fiacao"
+              matrix={p.matrix}
+              colors={p.colors}
+              editable
+              subtract={p.subtract}
+              onEdit={editar}
+              onInfo={setInfo}
+            />
+            <p className="sim-leitura" aria-live="polite">
+              {info}
+            </p>
+            <QuadroForcas matrix={p.matrix} colors={p.colors} subtract={p.subtract} onEdit={editar} onFix={fixar} />
+          </Secao>
+
+          <Secao chave="comportamentos" titulo={tr('Comportamentos', 'Behaviors')}>
+            <CarrosselPresets colors={p.colors} ativo={presetAtual} aplicar={aplicarPreset} />
+          </Secao>
+
+          <Secao chave="ajustes" titulo={tr('Ajustes', 'Settings')}>
+            <Ajuste
+              nome={tr('Partículas', 'Particles')}
+              valor={p.count}
+              min={500}
+              max={20000}
+              step={500}
+              formato={(v) => num(v)}
+              aoSoltar={(v) => acoes.definir('count', v)}
+            />
+            <Ajuste
+              nome={tr('Cores', 'Colors')}
+              valor={p.colors}
+              min={2}
+              max={8}
+              step={1}
+              formato={(v) => num(v)}
+              aoSoltar={(v) => {
+                acoes.definir('colors', v)
+                setPresetAtual(null)
+              }}
+            />
+            <Ajuste
+              nome={tr('Raio', 'Radius')}
+              valor={p.rMax}
+              min={0.02}
+              max={0.3}
+              step={0.01}
+              formato={(v) => num(v, 2)}
+              aoMudar={(v) => acoes.definir('rMax', v)}
+            />
+            <Ajuste
+              nome={tr('Atrito (meia-vida)', 'Friction (half-life)')}
+              valor={p.frictionHalfLife}
+              min={0.005}
+              max={0.2}
+              step={0.005}
+              formato={(v) => num(v, 3)}
+              aoMudar={(v) => acoes.definir('frictionHalfLife', v)}
+            />
+            <Ajuste
+              nome={tr('Força', 'Force')}
+              valor={p.forceFactor}
+              min={1}
+              max={30}
+              step={0.5}
+              formato={(v) => num(v, 1)}
+              aoMudar={(v) => acoes.definir('forceFactor', v)}
+            />
+            <Ajuste
+              nome={tr('Rastro', 'Trail')}
+              valor={p.trail}
+              min={0}
+              max={0.9}
+              step={0.05}
+              formato={(v) => num(v, 2)}
+              aoMudar={(v) => acoes.definir('trail', v)}
+            />
+
+            <div className="sim-chaves">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={p.subtract}
+                className="chave"
+                onClick={() => acoes.definir('subtract', !p.subtract)}
+              >
+                <span>
+                  {tr('Toque diminui', 'Tap decreases')}
+                  <small>{tr('O clique na regra subtrai 0,2', 'Clicking a rule subtracts 0.2')}</small>
+                </span>
+                <span className="trilho" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={p.glow}
+                className="chave"
+                onClick={() => acoes.definir('glow', !p.glow)}
+              >
+                <span>
+                  {tr('Brilho', 'Glow')}
+                  <small>{tr('Realça as cores na tela', 'Makes the colors stand out on screen')}</small>
+                </span>
+                <span className="trilho" aria-hidden="true" />
+              </button>
+            </div>
+          </Secao>
+
+          <Secao chave="atalhos" titulo={tr('Atalhos', 'Shortcuts')}>
+            <ul className="sim-atalhos">
+              <li>
+                {tr('Pausar / continuar', 'Pause / resume')}
+                <span className="sim-teclas">
+                  <kbd>{tr('Espaço', 'Space')}</kbd>
+                </span>
+              </li>
+              <li>
+                {tr('Passo', 'Step')}
+                <span className="sim-teclas">
+                  <kbd aria-label={tr('seta para a direita', 'right arrow')}>→</kbd>
+                </span>
+              </li>
+              <li>
+                {tr('Resetar', 'Reset')}
+                <span className="sim-teclas">
+                  <kbd>R</kbd>
+                </span>
+              </li>
+              <li>
+                {tr('Sortear regras', 'Shuffle rules')}
+                <span className="sim-teclas">
+                  <kbd>M</kbd>
+                </span>
+              </li>
+              <li>
+                {tr('Presets', 'Presets')}
+                <span className="sim-teclas">
+                  {NOMES_PRESETS.map((_, k) => (
+                    <kbd key={k}>{k + 1}</kbd>
+                  ))}
+                </span>
+              </li>
+            </ul>
+          </Secao>
+        </div>
+      </aside>
+    </section>
+  )
+}

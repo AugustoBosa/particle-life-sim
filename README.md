@@ -3,35 +3,29 @@
 Simulador de *particle life* no navegador, em 2D e 3D. Partículas de até 8 cores se atraem ou se
 repelem segundo uma matriz de regras, e disso surgem padrões que parecem vivos.
 
-> **Status:** em stand-by. O que ficou pendente está em [docs/brainstorm.md › Em aberto](docs/brainstorm.md#em-aberto-para-retomar).
+> **Status:** redesenho (branch `redesign`): React + TypeScript, três telas, seis idiomas. Detalhes do visual em [DESIGN.md](DESIGN.md).
 
 **Abrir:** https://augustobosa.github.io/particle-life-sim/ · **3D:** https://augustobosa.github.io/particle-life-sim/?3d
 
-## Como usar
+## Telas
 
-- **Matriz** (canto superior esquerdo; no celular, inferior): linha = cor que reage, coluna = cor que
-  influencia. Verde atrai, vermelho repele.
-  - Clique: +0.2. Botão direito: −0.2.
-  - No celular, ligue **"toque diminui"** no painel para o toque tirar 0.2.
-- **Painel "Particle Life"** (canto superior direito; no celular começa fechado):
+- **Início** (`#/`): simulação viva de fundo e o diagrama de regras, editável.
+- **Como funciona** (`#/guia`): o que é particle life e emergência, com mini-simulações, fiação e a animação de força × distância.
+- **Simulador** (`#/sim`): simulação em tela cheia e painel lateral (no celular, gaveta inferior).
 
-| Controle | O que faz |
-|---|---|
-| partículas | quantidade (reinicia a simulação) |
-| cores | 2 a 8 (reinicia e sorteia nova matriz) |
-| raio | alcance da interação |
-| atrito (meia-vida) | quanto tempo as partículas levam para perder metade da velocidade |
-| força | intensidade das forças |
-| rastro | 0 = sem cauda; até 0.9 = cauda longa |
-| brilho | sobreposições ficam mais claras |
-| toque diminui | toque/clique na matriz tira em vez de somar |
-| pausar / passo | congela / avança um passo |
-| resetar | novas posições, mesma matriz |
-| randomizar matriz | sorteia outra matriz |
-| preset | aglomerados, cobras ou órbitas |
-| copiar link | grava a configuração na URL e copia; quem abrir vê o mesmo padrão |
+Idiomas: português, inglês, espanhol, francês, alemão e italiano (seletor na barra do topo; detecta o do navegador).
 
-- **3D:** link "3D →" no canto inferior direito. Arrastar gira, scroll ou pinça dá zoom.
+## Como usar o simulador
+
+- **Regras** (fiação): cada cor é um nó; o fio de A para B diz como A reage a B. Verde atrai, vermelho repele, mais grosso = mais forte.
+  Clique num fio: +0,2. Botão direito: −0,2. No celular, ligue **"Toque diminui"** para o toque tirar 0,2.
+- **Quadro de forças**: a mesma tabela só em cores; **Expandir** mostra os valores e deixa digitar cada um (−1 a 1).
+- **Comportamentos**: 8 padrões prontos (aglomerados, cobras, órbitas, caça, células, espirais, cristais, nuvem). Passe o mouse para ver a fiação; clique para aplicar.
+- **Ajustes**: partículas, cores (2–8), raio, atrito (meia-vida), força, rastro, brilho.
+- **Controles**: pausar, passo, resetar, sortear regras, copiar link (a configuração vai na URL; links antigos `#c=…` continuam abrindo).
+- **Atalhos**: espaço pausa, → passo, R reseta, M sorteia, 1–8 aplicam os comportamentos.
+- **3D**: botão "3D" na barra do topo. Arrastar gira, scroll ou pinça dá zoom.
+- Seções do painel abrem e fecham; o estado fica salvo.
 
 ## Rodar local
 
@@ -55,7 +49,10 @@ Configuração única no GitHub (já feita): Settings → Pages → Source = **G
 
 ## Documentação
 
+- [DESIGN.md](DESIGN.md) e [PRODUCT.md](PRODUCT.md): visual e produto.
+- [docs/redesign/](docs/redesign/): direções visuais, briefing de construção; mock-ups em `mockups/` (abrir com `npm run dev` → `/mockups/`).
+
 - [docs/brainstorm.md](docs/brainstorm.md): spec, decisões, física, estado atual, problemas conhecidos e histórico.
 - [docs/superpowers/plans/](docs/superpowers/plans/): planos de implementação do 2D e do 3D.
 
-Stack: Vite, Three.js, lil-gui. Física em JS puro na CPU, com grid espacial.
+Stack: Vite, React, TypeScript, Three.js. Física em JS puro na CPU, com grid espacial.

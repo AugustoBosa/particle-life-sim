@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particle Life</title>
+<meta name="description" content="Simulador de partículas: regras simples geram comportamento vivo. Mock-up E4, constelação.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0D1117; --surface:rgba(22,27,34,.85); --surface-solid:#161B22; --border:#30363D;
+  --text:#E6EDF3; --body:#C9D1D9; --muted:#8B949E; --accent:#8B7CF6; --accent-hi:#9D91F8; --on-accent:#0D1117;
+  --pos:#4ADE80; --neg:#FF5C7A; --weak:#30363D; --nav-h:68px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+  font:400 16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+[hidden]{display:none!important}
+h1,h2{margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+p{margin:0}
+a{color:inherit}
+::selection{background:rgba(139,124,246,.45);color:var(--text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+input[type=range]{accent-color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- navegação (sempre visível) ---------- */
+.nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:24px;padding:12px 4vw;
+  background:rgba(13,17,23,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;text-decoration:none;white-space:nowrap}
+.brand .ico{width:22px;height:22px;color:var(--accent)}
+.links{display:flex;gap:4px}
+.links a{padding:8px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:600;font-size:.95rem;white-space:nowrap}
+.links a:hover{color:var(--text);background:rgba(139,148,158,.12)}
+.links a[aria-current="page"]{color:var(--text);background:rgba(139,124,246,.2)}
+.nav-tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.lang{display:flex;align-items:center;gap:6px;color:var(--muted)}
+select{font:600 .9rem Inter,sans-serif;color:var(--text);background:var(--surface-solid);border:1px solid var(--border);border-radius:8px;padding:7px 10px;cursor:pointer}
+.navbtn{font:600 .9rem Inter,sans-serif;color:var(--muted);background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 10px;cursor:pointer}
+.navbtn:hover{color:var(--text);border-color:var(--muted)}
+
+/* ---------- botões ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:10px;
+  font:600 15px/1 Inter,sans-serif;text-decoration:none;cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}
+.btn-primary{background:var(--accent);color:var(--on-accent)}
+.btn-primary:hover{background:var(--accent-hi)}
+.btn-ghost{background:rgba(22,27,34,.6);color:var(--text);border-color:var(--border)}
+.btn-ghost:hover{border-color:var(--muted)}
+
+/* ---------- constelação (diagrama de fiação) ---------- */
+.const{display:block;width:100%;height:auto;overflow:visible}
+.const text{font:600 24px Inter,system-ui,sans-serif;fill:var(--text);pointer-events:none}
+.const .wire{transition:opacity .25s}
+.const .hit{cursor:pointer}
+.const .node circle:nth-child(2){transition:stroke .15s}
+.const.focus .wire:not(.hot){opacity:.12}
+.const.focus .wire.hot{opacity:1}
+.const .node.on circle:nth-child(2){stroke:var(--text);stroke-width:3}
+.const .wire.draw{stroke-dasharray:1 1;animation:draw 1.1s cubic-bezier(.3,.7,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.const.mini text{display:none}
+.readout{min-height:1.5em;margin:10px 0 0;font-size:13px;font-weight:600;color:var(--body)}
+
+/* ---------- início ---------- */
+.home{position:relative;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  align-items:center;gap:clamp(24px,4vw,64px);overflow:hidden;padding:calc(var(--nav-h) + 48px) 6vw 56px}
+.bg-sim{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(13,17,23,.92) 0%,rgba(13,17,23,.6) 42%,rgba(13,17,23,.15) 100%)}
+.hero{position:relative;z-index:1;display:grid;gap:20px;min-width:0}
+.hero h1{font-size:clamp(3rem,7.4vw,6.4rem);font-weight:800;letter-spacing:-.035em;line-height:.95}
+.lead{font-size:clamp(1.25rem,2.2vw,1.6rem);font-weight:600;line-height:1.3}
+.hero-note{color:var(--body);max-width:44ch;font-size:1.05rem}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.home-art{position:relative;z-index:1;justify-self:end;width:100%;max-width:min(560px,62vh);min-width:0}
+
+/* ---------- sobre ---------- */
+.about{padding:calc(var(--nav-h) + 40px) 5vw 96px}
+.about-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:end;padding-bottom:16px}
+.about-head h1{font-size:clamp(2.2rem,4.4vw,3.8rem);font-weight:800;letter-spacing:-.03em;line-height:1.02}
+.about-head p{font-size:1.15rem;color:var(--muted);max-width:44ch}
+.block{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,64px);align-items:center;padding:56px 0;border-top:1px solid var(--border)}
+.block.flip .txt{order:2}
+.txt{display:grid;gap:14px;align-content:center;min-width:0}
+.txt h2{font-size:clamp(1.5rem,2.5vw,2.1rem);font-weight:700;letter-spacing:-.02em}
+.txt p{font-size:1.1rem;color:var(--body);max-width:58ch}
+.vis{display:grid;gap:12px;min-width:0}
+.frame{position:relative;aspect-ratio:4/3;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg)}
+.frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pair .frame{aspect-ratio:1}
+.const-card{position:relative;aspect-ratio:1;border:1px solid var(--border);border-radius:14px;background:var(--bg);padding:10px;display:flex;align-items:center}
+.const-card .const{height:auto}
+figcaption{color:var(--muted);font-size:.9rem}
+.curve{margin:0;width:100%;height:auto;display:block;background:var(--surface-solid);border:1px solid var(--border);border-radius:14px}
+.ax{stroke:var(--border);stroke-width:1.5}
+.cv-g{fill:none;stroke:var(--pos);stroke-width:4}
+.cv-r{fill:none;stroke:var(--neg);stroke-width:4;stroke-dasharray:10 8}
+.ax-t{fill:var(--muted);font:600 15px Inter,sans-serif}
+
+/* ---------- simulador ---------- */
+.sim{position:relative;height:100vh;height:100dvh;min-height:520px;overflow:hidden;background:var(--bg)}
+.sim-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel{position:absolute;top:calc(var(--nav-h) + 16px);right:16px;bottom:16px;width:340px;z-index:5;display:flex;flex-direction:column;
+  background:var(--surface);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+  border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}
+.drawer-toggle{display:none}
+.panel-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 22px}
+.panel h2{font-size:.82rem;font-weight:600;color:var(--muted);margin:22px 0 10px;letter-spacing:.01em}
+.panel-body > h2:first-child{margin-top:0}
+.const-box{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:10px}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.matrix{display:grid;grid-template-columns:14px repeat(var(--n,6),minmax(0,1fr));gap:4px;align-items:center;margin-top:12px}
+.dot{width:12px;height:12px;border-radius:50%;justify-self:center}
+.cell{aspect-ratio:1;min-width:0;padding:0;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text);
+  font:600 11px Inter,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;user-select:none}
+.cell:hover{border-color:var(--text)}
+.cell.strong{color:var(--on-accent)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 10px;border-radius:10px;
+  border:1px solid var(--border);background:rgba(22,27,34,.6);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}
+.pbtn:hover{border-color:var(--muted)}
+.pbtn[aria-pressed="true"]{background:rgba(139,124,246,.22);border-color:var(--accent)}
+.presets{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.preset{appearance:none;display:grid;gap:6px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:12px;
+  color:var(--text);font:600 12px Inter,sans-serif;text-align:left;cursor:pointer;min-width:0}
+.preset:hover{border-color:var(--muted)}
+.preset[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.preset svg{display:block;width:100%;height:auto;aspect-ratio:1}
+.ctl{display:grid;gap:4px;margin-bottom:14px}
+.ctl-top{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;cursor:default}
+output{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--border) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;
+  background:var(--text);border:2px solid var(--accent);box-shadow:0 0 0 4px rgba(139,124,246,.2)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--border)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:2px solid var(--accent)}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;background:none;border:0;
+  color:var(--text);font:500 14px Inter,sans-serif;text-align:left;cursor:pointer;padding:0 0 8px}
+.switch small{display:block;color:var(--muted);font-size:12px}
+.track{flex:none;width:40px;height:22px;border-radius:999px;background:var(--border);position:relative;transition:background .15s}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--text);transition:transform .15s}
+.switch[aria-checked="true"] .track{background:var(--accent)}
+.switch[aria-checked="true"] .track::after{transform:translateX(18px)}
+.modes{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;margin-top:6px}
+.seg{display:grid;grid-template-columns:repeat(2,64px);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;border:0;color:var(--muted);font:600 14px Inter,sans-serif;padding:10px 0;cursor:pointer}
+.seg button[aria-pressed="true"]{background:rgba(139,124,246,.22);color:var(--text)}
+.modes .pbtn{min-height:40px}
+.keys{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px}
+.keys li{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted)}
+.keys .ks{display:flex;gap:4px}
+kbd{font:600 12px Inter,sans-serif;color:var(--text);background:var(--bg);border:1px solid var(--border);border-bottom-width:2px;
+  border-radius:6px;padding:1px 7px;min-width:24px;text-align:center;display:inline-block}
+.grip{position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--border)}
+.toast{position:fixed;left:50%;bottom:24px;z-index:50;max-width:90vw;transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  background:var(--text);color:var(--on-accent);padding:10px 16px;border-radius:10px;font:600 14px Inter,sans-serif;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- tablet e celular ---------- */
+@media (max-width:900px){
+  .home{grid-template-columns:minmax(0,1fr);align-content:end;padding-bottom:40px}
+  .home-art{order:-1;justify-self:center;max-width:min(340px,60vw)}
+  .scrim{background:linear-gradient(0deg,rgba(13,17,23,.94) 0%,rgba(13,17,23,.6) 55%,rgba(13,17,23,.25) 100%)}
+  .about-head{grid-template-columns:minmax(0,1fr);gap:16px}
+  .block{grid-template-columns:minmax(0,1fr)}
+  .block.flip .txt{order:0}
+}
+@media (max-width:600px){
+  .nav{flex-wrap:wrap;gap:8px 12px;padding:10px 4vw}
+  .nav-tools{margin-left:auto}
+  .links{order:3;width:100%}
+  .links a{flex:1;text-align:center;padding:8px 4px;font-size:.9rem}
+  .home{padding-bottom:6vh}
+  .hero{max-width:none}
+  .about{padding-bottom:64px}
+  .block{padding:40px 0;gap:24px}
+  .pair{grid-template-columns:minmax(0,1fr)}
+  .sim{height:calc(100dvh - 0px)}
+  .panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:78vh;border-radius:16px 16px 0 0;border-bottom:0;
+    transform:translateY(calc(100% - 56px));transition:transform .25s ease}
+  .panel.open{transform:none}
+  .drawer-toggle{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;flex:none;
+    background:none;border:0;color:var(--text);font:600 15px Inter,sans-serif;cursor:pointer}
+  .panel.open .drawer-toggle .ico{transform:rotate(180deg)}
+  .drawer-toggle .ico{transition:transform .25s}
+  .toast{bottom:84px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
+  .const .wire.draw{animation:none;stroke-dasharray:none}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="halo" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <symbol id="i-logo" viewBox="0 0 24 24"><circle cx="6.5" cy="7" r="2.5"/><circle cx="17" cy="6" r="2"/><circle cx="12" cy="17" r="3"/><path d="M9 8.5q2 2 2.6 6M14.5 7.5q-1.5 4-1.5 7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5l11 6.5-11 6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></symbol>
+  <symbol id="i-step" viewBox="0 0 24 24"><path d="M6 5.5l8 6.5-8 6.5z"/><path d="M18 5.5v13"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3.5 7.5h3.2c4.6 0 5.6 9 10.2 9h3.6M3.5 16.5h3.2c1.5 0 2.4-1.2 3.1-2.6M14.2 10.1c.6-.9 1.5-1.6 2.6-1.6h3.7"/><path d="M18.5 5.5l2.2 2-2.2 2M18.5 14.5l2.2 2-2.2 2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></symbol>
+</svg>
+
+<header class="nav">
+  <a class="brand" href="#inicio" aria-label="Particle Life, início">
+    <svg class="ico" aria-hidden="true"><use href="#i-logo"/></svg>
+    <span>Particle Life</span>
+  </a>
+  <nav class="links" aria-label="Principal">
+    <a href="#inicio" data-nav="inicio">Início</a>
+    <a href="#sobre" data-nav="sobre">Sobre</a>
+    <a href="#sim" data-nav="sim">Simulador</a>
+  </nav>
+  <div class="nav-tools">
+    <label class="lang">
+      <svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg>
+      <span class="sr">Idioma</span>
+      <select id="lang">
+        <option value="pt-BR" selected>Português</option>
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="it">Italiano</option>
+      </select>
+    </label>
+    <button class="navbtn" id="btn3d" type="button">3D</button>
+  </div>
+</header>
+
+<!-- INÍCIO -->
+<section id="inicio" class="home" aria-label="Início">
+  <canvas id="home-canvas" class="bg-sim" role="img" aria-label="Simulação viva de partículas"></canvas>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="hero">
+    <h1>Particle Life</h1>
+    <p class="lead">Regras simples. Comportamento vivo.</p>
+    <p class="hero-note">Partículas de cores diferentes se atraem ou se repelem segundo uma tabela. Dessa regra local surgem padrões que ninguém desenhou.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="#sim">Abrir simulador <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-ghost" href="#sobre"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg> O que é isto?</a>
+    </div>
+  </div>
+  <figure class="home-art">
+    <svg id="home-const" class="const" role="img" aria-label="Constelação da matriz de regras atual"></svg>
+    <p class="readout" id="home-readout" aria-live="polite"></p>
+  </figure>
+</section>
+
+<!-- SOBRE -->
+<section id="sobre" class="about" aria-label="Sobre" hidden>
+  <header class="about-head">
+    <h1>Regras locais, padrões globais</h1>
+    <p>Quatro ideias por trás do simulador. Cada uma tem uma simulação rodando ao lado.</p>
+  </header>
+
+  <article class="block">
+    <div class="txt">
+      <h2>Partículas e cores</h2>
+      <p>Cada partícula tem uma cor. O mundo tem de 2 a 8 cores, e partículas da mesma cor seguem as mesmas regras. Não há chefe nem mapa: cada partícula só sente as vizinhas próximas.</p>
+    </div>
+    <figure class="vis">
+      <div class="frame"><canvas id="s-part" role="img" aria-label="Simulação com quatro cores formando aglomerados"></canvas></div>
+      <figcaption>500 partículas, 4 cores, ao vivo</figcaption>
+    </figure>
+  </article>
+
+  <article class="block flip">
+    <div class="txt">
+      <h2>A matriz de regras</h2>
+      <p>A matriz diz como cada cor reage às outras. A linha é quem reage; a coluna é quem influencia. Verde atrai, vermelho repele, e a espessura do fio mostra a força. Mude uma regra e o comportamento muda na hora.</p>
+    </div>
+    <figure class="vis">
+      <div class="pair">
+        <div class="frame"><canvas id="s-matriz" role="img" aria-label="Simulação com três cores em cadeia"></canvas></div>
+        <div class="const-card"><svg id="s-const" class="const" role="img" aria-label="Constelação de três cores"></svg></div>
+      </div>
+      <figcaption>Três cores, nove regras. Cada fio é uma regra.</figcaption>
+    </figure>
+  </article>
+
+  <article class="block">
+    <div class="txt">
+      <h2>Atrair e repelir</h2>
+      <p>De perto, toda partícula se afasta. Numa faixa intermediária, ela atrai ou repele conforme a regra. Longe, não sente nada.</p>
+    </div>
+    <figure class="vis">
+      <div class="frame"><canvas id="s-forca" role="img" aria-label="Simulação com duas cores que se atraem e se repelem"></canvas></div>
+      <svg id="s-curve" class="curve" viewBox="0 0 620 220" role="img" aria-label="Curva da força pela distância: acima de zero atrai, abaixo repele"></svg>
+      <figcaption>Curva da força pela distância. Acima de zero atrai, abaixo repele.</figcaption>
+    </figure>
+  </article>
+
+  <article class="block flip">
+    <div class="txt">
+      <h2>Emergência</h2>
+      <p>Aglomerados, cobras e órbitas aparecem sem que ninguém os programe. Cada partícula só olha para as vizinhas. O padrão organizado nasce do conjunto.</p>
+    </div>
+    <figure class="vis">
+      <div class="frame"><canvas id="s-emerg" role="img" aria-label="Simulação com seis cores e padrões emergentes"></canvas></div>
+      <figcaption>600 partículas, 6 cores, regra de cobras</figcaption>
+    </figure>
+  </article>
+</section>
+
+<!-- SIMULADOR -->
+<section id="sim" class="sim" aria-labelledby="t-sim" hidden>
+  <h1 class="sr" id="t-sim">Simulador</h1>
+  <canvas id="main-canvas" class="sim-canvas" role="img" aria-label="Simulação de partículas em tela cheia"></canvas>
+
+  <aside class="panel" id="panel" aria-label="Controles do simulador">
+    <button class="drawer-toggle" id="drawer" type="button" aria-expanded="false" aria-controls="panel-body">
+      <span class="grip" aria-hidden="true"></span>
+      <span>Controles</span>
+      <svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>
+    </button>
+
+    <div class="panel-body" id="panel-body">
+      <h2>Regras</h2>
+      <div class="const-box"><svg id="sim-const" class="const" role="group" aria-label="Constelação da matriz de regras"></svg></div>
+      <p class="readout" id="sim-readout" aria-live="polite"></p>
+      <div class="matrix" id="matrix" role="group" aria-label="Matriz de regras"></div>
+      <p class="hint">Clique soma 0,2; botão direito subtrai 0,2. Pelo teclado, Enter soma e − subtrai.</p>
+
+      <h2>Simulação</h2>
+      <div class="btns">
+        <button class="pbtn" id="btn-pause" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-pause"/></svg><span>Pausar</span></button>
+        <button class="pbtn" id="btn-step" type="button"><svg class="ico" aria-hidden="true"><use href="#i-step"/></svg><span>Passo</span></button>
+        <button class="pbtn" id="btn-reset" type="button"><svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg><span>Resetar</span></button>
+        <button class="pbtn" id="btn-random" type="button"><svg class="ico" aria-hidden="true"><use href="#i-shuffle"/></svg><span>Randomizar</span></button>
+      </div>
+
+      <h2>Presets</h2>
+      <div class="presets">
+        <button class="preset" type="button" data-preset="aglomerados"><svg id="pv-0" role="img" aria-label="Prévia: aglomerados"></svg><span>Aglomerados</span></button>
+        <button class="preset" type="button" data-preset="cobras"><svg id="pv-1" role="img" aria-label="Prévia: cobras"></svg><span>Cobras</span></button>
+        <button class="preset" type="button" data-preset="órbitas"><svg id="pv-2" role="img" aria-label="Prévia: órbitas"></svg><span>Órbitas</span></button>
+        <button class="preset" type="button" data-preset="aleatória"><svg id="pv-3" role="img" aria-label="Prévia: matriz aleatória"></svg><span>Aleatória</span></button>
+      </div>
+
+      <h2>Ajustes</h2>
+      <div class="ctl">
+        <label class="ctl-top" for="c-count"><span>Partículas</span><output id="o-count" for="c-count"></output></label>
+        <input id="c-count" type="range" min="500" max="20000" step="500" value="2500">
+      </div>
+      <div class="ctl">
+        <label class="ctl-top" for="c-colors"><span>Cores</span><output id="o-colors" for="c-colors"></output></label>
+        <input id="c-colors" type="range" min="2" max="8" step="1" value="6">
+      </div>
+      <div class="ctl">
+        <label class="ctl-top" for="c-r"><span>Raio</span><output id="o-r" for="c-r"></output></label>
+        <input id="c-r" type="range" min="0.02" max="0.3" step="0.01" value="0.06">
+      </div>
+      <div class="ctl">
+        <label class="ctl-top" for="c-f"><span>Atrito (meia-vida)</span><output id="o-f" for="c-f"></output></label>
+        <input id="c-f" type="range" min="0.005" max="0.2" step="0.005" value="0.04">
+      </div>
+      <div class="ctl">
+        <label class="ctl-top" for="c-g"><span>Força</span><output id="o-g" for="c-g"></output></label>
+        <input id="c-g" type="range" min="1" max="30" step="0.5" value="10">
+      </div>
+      <div class="ctl">
+        <label class="ctl-top" for="c-t"><span>Rastro</span><output id="o-t" for="c-t"></output></label>
+        <input id="c-t" type="range" min="0" max="0.9" step="0.05" value="0.25">
+      </div>
+      <div class="ctl">
+        <label class="ctl-top" for="c-b"><span>Brilho</span><output id="o-b" for="c-b"></output></label>
+        <input id="c-b" type="range" min="0.5" max="1.6" step="0.05" value="1">
+      </div>
+      <button class="switch" id="toque" type="button" role="switch" aria-checked="false">
+        <span>Toque diminui<small>O clique na matriz subtrai 0,2</small></span>
+        <span class="track" aria-hidden="true"></span>
+      </button>
+
+      <div class="modes">
+        <div class="seg" role="group" aria-label="Modo de visualização">
+          <button type="button" aria-pressed="true" data-mode="2d">2D</button>
+          <button type="button" aria-pressed="false" data-mode="3d">3D</button>
+        </div>
+        <button class="pbtn" id="btn-share" type="button"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span>Copiar link</span></button>
+      </div>
+
+      <h2>Atalhos</h2>
+      <ul class="keys">
+        <li>Presets <span class="ks"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span></li>
+        <li>Pausar <span class="ks"><kbd>Espaço</kbd></span></li>
+        <li>Passo <span class="ks"><kbd>.</kbd></span></li>
+        <li>Resetar <span class="ks"><kbd>R</kbd></span></li>
+        <li>Randomizar matriz <span class="ks"><kbd>M</kbd></span></li>
+      </ul>
+    </div>
+  </aside>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+import { createSim, PRESETS, randomMatrix } from './sim2d.js';
+
+const PALETTE = ['#FF5C7A', '#4ADE80', '#60A5FA', '#FACC15', '#C084FC', '#22D3EE', '#FB923C', '#F1F5F9'];
+const NAMES = ['rosa', 'verde', 'azul', 'amarelo', 'lilás', 'ciano', 'laranja', 'branco'];
+const PRESET_FN = { aglomerados: PRESETS.aglomerados, cobras: PRESETS.cobras, órbitas: PRESETS['órbitas'] };
+const PRESET_KEYS = ['aglomerados', 'cobras', 'órbitas', 'aleatória'];
+const ATTR = '#4ADE80', REP = '#FF5C7A', WEAK = '#30363D';
+const NS = 'http://www.w3.org/2000/svg';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const r2 = (v) => Math.round(v * 100) / 100;
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const pt = (v, d = 2) => v.toFixed(d).replace('.', ',');
+const fmt = (v) => (Math.abs(v) < 0.005 ? '0,00' : (v < 0 ? '−' : '+') + pt(Math.abs(v)));
+const sgn1 = (v) => (Math.abs(v) < 0.005 ? '0,0' : (v < 0 ? '−' : '+') + pt(Math.abs(v), 1));
+const el = (tag, attrs, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const same = (a, b) => a.length === b.length && a.every((v, k) => Math.abs(v - b[k]) < 1e-6);
+
+/* ---------- simulações vivas ----------
+   pausa fora da tela; decorativas com reduced-motion ficam paradas (o helper também cuida disso) */
+function sync(e) { e.sim.params.paused = !e.inView || e.userPaused || (reduce && e.decorative); }
+function startSim(canvas, opts, decorative = true) {
+  const sim = createSim(canvas, { palette: PALETTE, background: '#0D1117', blend: 'lighter', dot: 1.6, trail: 0.25, decorative, ...opts });
+  const e = { sim, inView: true, userPaused: false, decorative };
+  new IntersectionObserver(([en]) => { e.inView = en.isIntersecting; sync(e); }).observe(canvas);
+  sync(e);
+  return e;
+}
+
+/* ---------- constelação: nós = cores, fios = regras (i -> j) ----------
+   verde atrai, vermelho repele, espessura e opacidade = |valor|. Fios com |v| < 0,15 ficam cinza. */
+function wirePath(i, j, P, RN) {
+  if (i === j) {
+    const p = P[i], tx = -p.uy, ty = p.ux, L = RN + 70;
+    const bx = p.x + p.ux * RN, by = p.y + p.uy * RN;
+    const s = `${bx + tx * 10},${by + ty * 10}`, e = `${bx - tx * 10},${by - ty * 10}`;
+    const c1 = `${p.x + p.ux * L + tx * 36},${p.y + p.uy * L + ty * 36}`;
+    const c2 = `${p.x + p.ux * L - tx * 36},${p.y + p.uy * L - ty * 36}`;
+    return `M${s} C${c1} ${c2} ${e}`;
+  }
+  // i -> j e j -> i curvam para lados opostos: não se sobrepõem
+  const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y;
+  const mx = (a.x + b.x) / 2 - 0.2 * dy, my = (a.y + b.y) / 2 + 0.2 * dx;
+  return `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`;
+}
+
+function drawConst(svg, m, n, o = {}) {
+  const { editable = false, animate = false, mini = false, hint = '', onEdit, onInfo } = o;
+  const R = n <= 3 ? 170 : 185, RN = mini ? 30 : n <= 3 ? 32 : 26;
+  const P = Array.from({ length: n }, (_, k) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * k) / n;
+    return { x: 320 + R * Math.cos(a), y: 320 + R * Math.sin(a), ux: Math.cos(a), uy: Math.sin(a) };
+  });
+  svg.__focus ??= -1;
+  svg.__wire ??= null;
+  svg.replaceChildren();
+  svg.setAttribute('viewBox', '-30 -30 700 700');
+  svg.classList.add('const');
+  svg.classList.toggle('mini', mini);
+
+  const gW = el('g', {}, svg), gH = el('g', {}, svg), gN = el('g', {}, svg);
+  const info = (i, j) => `${cap(NAMES[i])} reage a ${NAMES[j]}: ${fmt(m[i * n + j])}`;
+  const nodeInfo = (k) => {
+    let pos = 0, neg = 0;
+    for (let j = 0; j < n; j++) { const v = m[k * n + j]; if (v > 0.15) pos++; else if (v < -0.15) neg++; }
+    return `${cap(NAMES[k])} atrai ${pos} e repele ${neg} de ${n} cores.`;
+  };
+
+  const order = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) order.push({ i, j, v: m[i * n + j] });
+  order.sort((p, q) => Math.abs(p.v) - Math.abs(q.v)); // fortes por cima
+
+  order.forEach(({ i, j, v }, k) => {
+    const a = Math.abs(v), weak = a < 0.15, d = wirePath(i, j, P, RN);
+    const w = el('path', {
+      d, pathLength: 1, fill: 'none', 'stroke-linecap': 'round',
+      class: 'wire' + (animate ? ' draw' : ''),
+      stroke: weak ? WEAK : v > 0 ? ATTR : REP,
+      'stroke-width': weak ? 1.5 : (2 + 9 * a).toFixed(2),
+      'stroke-opacity': weak ? 1 : (0.4 + 0.6 * a).toFixed(2),
+      'data-i': i, 'data-j': j,
+    }, gW);
+    if (animate) w.style.setProperty('--d', (k * 0.012).toFixed(3) + 's');
+    if (!mini) el('path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 26, class: 'hit', 'data-i': i, 'data-j': j }, gH);
+  });
+
+  P.forEach((p, k) => {
+    const g = el('g', { class: 'node', 'data-k': k }, gN);
+    el('circle', { cx: p.x, cy: p.y, r: RN * 2.4, fill: PALETTE[k], opacity: 0.45, filter: 'url(#halo)' }, g);
+    el('circle', { cx: p.x, cy: p.y, r: RN, fill: PALETTE[k] }, g);
+    el('circle', { cx: p.x, cy: p.y, r: RN * 0.36, fill: '#FFFFFF', opacity: 0.8 }, g);
+    if (!mini) {
+      const t = el('text', {
+        x: p.x + p.ux * (RN + 16),
+        y: p.y + p.uy * (RN + 16) + (p.uy > 0.6 ? 22 : p.uy < -0.6 ? -4 : 8),
+        'text-anchor': p.ux > 0.3 ? 'start' : p.ux < -0.3 ? 'end' : 'middle',
+      }, g);
+      t.textContent = NAMES[k];
+      g.addEventListener('pointerenter', () => focus(k));
+      g.addEventListener('pointerleave', () => focus(-1));
+    }
+  });
+
+  // realce: fios do nó em foco (ou do fio sob o mouse)
+  const paint = () => {
+    const f = svg.__focus, wr = svg.__wire;
+    svg.classList.toggle('focus', f >= 0 || !!wr);
+    svg.querySelectorAll('.wire').forEach((w) => {
+      const i = +w.dataset.i, j = +w.dataset.j;
+      const on = wr ? (i === wr[0] && j === wr[1]) || (i === wr[1] && j === wr[0]) : f >= 0 && (i === f || j === f);
+      w.classList.toggle('hot', on);
+    });
+    svg.querySelectorAll('.node').forEach((g) => g.classList.toggle('on', +g.dataset.k === f));
+  };
+  const focus = (k) => { svg.__focus = k; svg.__wire = null; paint(); onInfo?.(k >= 0 ? nodeInfo(k) : hint); };
+
+  if (!mini) {
+    svg.querySelectorAll('.hit').forEach((h) => {
+      const i = +h.dataset.i, j = +h.dataset.j;
+      h.addEventListener('pointerenter', () => { svg.__wire = [i, j]; paint(); onInfo?.(info(i, j)); });
+      h.addEventListener('pointerleave', () => { svg.__wire = null; paint(); onInfo?.(svg.__focus >= 0 ? nodeInfo(svg.__focus) : hint); });
+    });
+    // clique esquerdo = +1, botão direito = -1 (quem chama decide o passo)
+    svg.onclick = (e) => { const h = e.target.closest('.hit'); if (editable && h) onEdit?.(+h.dataset.i, +h.dataset.j, 1); };
+    svg.oncontextmenu = (e) => {
+      const h = e.target.closest('.hit');
+      if (!editable || !h) return;
+      e.preventDefault();
+      onEdit?.(+h.dataset.i, +h.dataset.j, -1);
+    };
+  }
+  paint();
+  onInfo?.(hint);
+}
+
+/* curva de força (mesma forma de src/physics.js, só para desenhar) */
+function drawForce(svg) {
+  const B = 0.3;
+  const f = (r, a) => (r < B ? r / B - 1 : r < 1 ? a * (1 - Math.abs(2 * r - 1 - B) / (1 - B)) : 0);
+  const X = (r) => 40 + r * 540, Y = (v) => 110 - v * 84;
+  const curve = (a) => Array.from({ length: 121 }, (_, k) => {
+    const r = k / 120;
+    return `${k ? 'L' : 'M'}${X(r).toFixed(1)},${Y(f(r, a)).toFixed(1)}`;
+  }).join('');
+  svg.innerHTML = `
+    <line x1="40" y1="110" x2="580" y2="110" class="ax"/>
+    <path d="${curve(1)}" class="cv-g"/>
+    <path d="${curve(-1)}" class="cv-r"/>
+    <text x="40" y="214" class="ax-t">perto: repele</text>
+    <text x="580" y="214" text-anchor="end" class="ax-t">longe: nada</text>
+    <text x="580" y="30" text-anchor="end" class="ax-t">atrai</text>`;
+}
+
+/* ---------- início ---------- */
+const HOME_N = 5, HOME_M = PRESETS.cobras(HOME_N);
+startSim($('#home-canvas'), { count: 3000, colors: HOME_N, matrix: HOME_M });
+drawConst($('#home-const'), HOME_M, HOME_N, {
+  animate: !reduce,
+  hint: 'Verde atrai, vermelho repele. A espessura é a força.',
+  onInfo: (t) => ($('#home-readout').textContent = t),
+});
+
+/* ---------- sobre ---------- */
+const S3 = PRESETS.cobras(3);
+startSim($('#s-part'), { count: 500, colors: 4, matrix: PRESETS.aglomerados(4) });
+startSim($('#s-matriz'), { count: 400, colors: 3, matrix: S3 });
+startSim($('#s-forca'), { count: 500, colors: 2, matrix: Float32Array.of(0.9, -0.8, -0.8, 0.9) });
+startSim($('#s-emerg'), { count: 600, colors: 6, matrix: PRESETS.cobras(6) });
+drawConst($('#s-const'), S3, 3, {});
+drawForce($('#s-curve'));
+
+/* ---------- simulador ---------- */
+let N = 6;
+let M = PRESET_FN.aglomerados(N);
+let randPreview = Float32Array.from(randomMatrix(N));
+let toque = false;
+const main = startSim($('#main-canvas'), { count: 2500, colors: N, rMax: 0.06, matrix: M }, false);
+main.sim.params.frictionHalfLife = 0.04;
+main.sim.params.forceFactor = 10;
+main.userPaused = false;
+
+const toast = (() => {
+  let t;
+  return (msg) => {
+    const box = $('#toast');
+    box.textContent = msg;
+    box.classList.add('on');
+    clearTimeout(t);
+    t = setTimeout(() => box.classList.remove('on'), 2400);
+  };
+})();
+
+function presetMatrix(key) { return key === 'aleatória' ? randPreview : PRESET_FN[key](N); }
+
+function edit(i, j, d) {
+  const next = Float32Array.from(M);
+  next[i * N + j] = clamp(r2(next[i * N + j] + d), -1, 1);
+  M = next;
+  render();
+}
+// clique esquerdo: +0,2 (ou -0,2 com "toque diminui"); botão direito: -0,2
+const leftDelta = () => (toque ? -0.2 : 0.2);
+const onDiagramEdit = (i, j, s) => edit(i, j, s === 1 ? leftDelta() : -0.2);
+
+function paintCell(b) {
+  const i = +b.dataset.i, j = +b.dataset.j, v = M[i * N + j], a = Math.abs(v);
+  b.textContent = sgn1(v);
+  b.style.background = v > 0.005 ? `rgba(74,222,128,${Math.max(a, 0.12)})` : v < -0.005 ? `rgba(255,92,122,${Math.max(a, 0.12)})` : '';
+  b.classList.toggle('strong', a >= 0.6);
+  b.setAttribute('aria-label', `${cap(NAMES[i])} reage a ${NAMES[j]}: ${fmt(v)}`);
+}
+function drawMatrix() {
+  const grid = $('#matrix');
+  grid.style.setProperty('--n', N);
+  const frag = document.createDocumentFragment();
+  const dotEl = (k) => {
+    const s = document.createElement('span');
+    s.className = 'dot';
+    s.style.background = PALETTE[k];
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+  };
+  frag.append(document.createElement('span'));
+  for (let j = 0; j < N; j++) frag.append(dotEl(j));
+  for (let i = 0; i < N; i++) {
+    frag.append(dotEl(i));
+    for (let j = 0; j < N; j++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cell';
+      b.dataset.i = i;
+      b.dataset.j = j;
+      paintCell(b);
+      frag.append(b);
+    }
+  }
+  grid.replaceChildren(frag);
+}
+function renderPresets() {
+  for (const b of $$('.preset')) {
+    const m = presetMatrix(b.dataset.preset);
+    drawConst(b.querySelector('svg'), m, N, { mini: true });
+    b.setAttribute('aria-pressed', String(same(M, m)));
+  }
+}
+function render() {
+  drawConst($('#sim-const'), M, N, {
+    editable: true,
+    hint: 'Passe o mouse sobre um fio ou um nó.',
+    onEdit: onDiagramEdit,
+    onInfo: (t) => ($('#sim-readout').textContent = t),
+  });
+  drawMatrix();
+  renderPresets();
+  main.sim.setMatrix(M);
+}
+
+function applyPreset(key) {
+  M = Float32Array.from(presetMatrix(key));
+  render();
+  toast(`Preset: ${key}.`);
+}
+function randomize() {
+  M = Float32Array.from(randomMatrix(N));
+  randPreview = Float32Array.from(randomMatrix(N));
+  render();
+  toast('Matriz randomizada.');
+}
+function changeColors(n) {
+  const old = M, oldN = N;
+  N = n;
+  M = Float32Array.from({ length: n * n }, (_, k) => {
+    const i = Math.floor(k / n), j = k % n;
+    return i < oldN && j < oldN ? old[i * oldN + j] : r2(Math.random() * 2 - 1);
+  });
+  randPreview = Float32Array.from(randomMatrix(N));
+  main.sim.setColors(N); // o helper sorteia uma matriz nova; a linha abaixo põe a nossa
+  render();
+}
+
+/* pausa / passo */
+function updatePause() {
+  const b = $('#btn-pause');
+  b.setAttribute('aria-pressed', String(main.userPaused));
+  b.querySelector('use').setAttribute('href', main.userPaused ? '#i-play' : '#i-pause');
+  b.querySelector('span').textContent = main.userPaused ? 'Continuar' : 'Pausar';
+}
+function setPaused(on) { main.userPaused = on; sync(main); updatePause(); }
+function stepOnce() { setPaused(true); main.sim.stepOnce(); }
+
+/* ajustes */
+const SL = {
+  count: { id: 'c-count', out: 'o-count', f: (v) => Math.round(v).toLocaleString('pt-BR') },
+  colors: { id: 'c-colors', out: 'o-colors', f: (v) => String(Math.round(v)) },
+  rMax: { id: 'c-r', out: 'o-r', f: (v) => pt(v, 2) },
+  friction: { id: 'c-f', out: 'o-f', f: (v) => pt(v, 3) },
+  force: { id: 'c-g', out: 'o-g', f: (v) => pt(v, 1) },
+  trail: { id: 'c-t', out: 'o-t', f: (v) => Math.round(v * 100) + '%' },
+  glow: { id: 'c-b', out: 'o-b', f: (v) => pt(v, 2) },
+};
+function paintRange(el) { el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min)) * 100 + '%'); }
+function showRange(key) {
+  const s = SL[key], el = document.getElementById(s.id);
+  paintRange(el);
+  document.getElementById(s.out).textContent = s.f(+el.value);
+}
+function setRange(key, v) { document.getElementById(SL[key].id).value = v; showRange(key); }
+function syncSliders() {
+  const p = main.sim.params;
+  setRange('count', p.count);
+  setRange('colors', N);
+  setRange('rMax', p.rMax);
+  setRange('friction', p.frictionHalfLife);
+  setRange('force', p.forceFactor);
+}
+function bindRange(key, live, commit) {
+  const el = document.getElementById(SL[key].id);
+  el.addEventListener('input', () => { showRange(key); live?.(+el.value); });
+  el.addEventListener('change', () => commit?.(+el.value));
+  showRange(key);
+}
+bindRange('count', null, (v) => main.sim.setCount(Math.round(v)));
+bindRange('colors', null, (v) => changeColors(Math.round(v)));
+bindRange('rMax', (v) => { main.sim.params.rMax = v; });
+bindRange('friction', (v) => { main.sim.params.frictionHalfLife = v; });
+bindRange('force', (v) => { main.sim.params.forceFactor = v; });
+// rastro: o helper fixa o rastro em 0,25 (só a prévia do valor, como na direção D)
+bindRange('trail', null);
+bindRange('glow', (v) => { $('#main-canvas').style.filter = `brightness(${v})`; });
+
+/* link compartilhável: #sim?n=…&c=…&r=…&f=…&k=…&m=… (mesmo formato da direção D) */
+function applyQuery(q) {
+  const p = new URLSearchParams(q);
+  const num = (k, lo, hi) => { const v = parseFloat(p.get(k)); return Number.isFinite(v) ? clamp(v, lo, hi) : undefined; };
+  const count = num('n', 500, 20000), cols = num('c', 2, 8), rMax = num('r', 0.02, 0.3);
+  const fr = num('f', 0.005, 0.2), force = num('k', 1, 30);
+  const mv = (p.get('m') || '').split(',').map(Number);
+  if (cols !== undefined && Math.round(cols) !== N) changeColors(Math.round(cols));
+  if (mv.length === N * N && mv.every(Number.isFinite)) M = Float32Array.from(mv, (v) => clamp(v, -1, 1));
+  if (count !== undefined) main.sim.setCount(Math.round(count));
+  if (rMax !== undefined) main.sim.params.rMax = rMax;
+  if (fr !== undefined) main.sim.params.frictionHalfLife = fr;
+  if (force !== undefined) main.sim.params.forceFactor = force;
+  syncSliders();
+  render();
+}
+async function copyLink() {
+  const p = main.sim.params;
+  const q = new URLSearchParams({
+    n: p.count, c: N, r: p.rMax.toFixed(3), f: p.frictionHalfLife.toFixed(3), k: p.forceFactor,
+    m: Array.from(M, (v) => v.toFixed(2)).join(','),
+  });
+  const base = location.href.split('#')[0];
+  try {
+    await navigator.clipboard.writeText(`${base}#sim?${q}`);
+    toast('Link copiado.');
+  } catch {
+    location.hash = `sim?${q}`;
+    toast('O navegador bloqueou a cópia. O link está na barra de endereço.');
+  }
+}
+
+/* ---------- ligações ---------- */
+const grid = $('#matrix');
+grid.addEventListener('click', (e) => { const b = e.target.closest('.cell'); if (b) edit(+b.dataset.i, +b.dataset.j, leftDelta()); });
+grid.addEventListener('contextmenu', (e) => { const b = e.target.closest('.cell'); if (!b) return; e.preventDefault(); edit(+b.dataset.i, +b.dataset.j, -0.2); });
+grid.addEventListener('keydown', (e) => {
+  const b = e.target.closest?.('.cell');
+  if (b && (e.key === '-' || e.key === '−')) { e.preventDefault(); edit(+b.dataset.i, +b.dataset.j, -0.2); }
+});
+
+$('#toque').addEventListener('click', (e) => { toque = !toque; e.currentTarget.setAttribute('aria-checked', String(toque)); });
+$('#btn-pause').addEventListener('click', () => setPaused(!main.userPaused));
+$('#btn-step').addEventListener('click', stepOnce);
+$('#btn-reset').addEventListener('click', () => { main.sim.reset(); toast('Simulação reiniciada.'); });
+$('#btn-random').addEventListener('click', randomize);
+$('#btn-share').addEventListener('click', copyLink);
+for (const b of $$('.preset')) b.addEventListener('click', () => applyPreset(b.dataset.preset));
+for (const b of $$('[data-mode]')) {
+  b.addEventListener('click', () => {
+    if (b.dataset.mode === '3d') toast('O modo 3D fica no app final, em ?3d.');
+  });
+}
+$('#btn3d').addEventListener('click', () => toast('O modo 3D fica no app final, em ?3d.'));
+$('#lang').addEventListener('change', () => toast('Mock-up: os textos ficam em português.'));
+$('#drawer').addEventListener('click', (e) => {
+  const open = $('#panel').classList.toggle('open');
+  e.currentTarget.setAttribute('aria-expanded', String(open));
+});
+
+addEventListener('keydown', (e) => {
+  if (route !== 'sim' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t.matches?.('input, select, textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') {
+    if (t.tagName === 'BUTTON' || t.tagName === 'A') return;
+    e.preventDefault();
+    setPaused(!main.userPaused);
+  } else if (k === 'r') main.sim.reset();
+  else if (k === 'm') randomize();
+  else if (k === '.') stepOnce();
+  else if (k === '1' || k === '2' || k === '3') applyPreset(PRESET_KEYS[+k - 1]);
+});
+
+/* ---------- rotas por hash: #inicio, #sobre, #sim ---------- */
+const PAGES = ['inicio', 'sobre', 'sim'];
+const TITLES = { inicio: 'Particle Life', sobre: 'Sobre · Particle Life', sim: 'Simulador · Particle Life' };
+let route = 'inicio';
+function go() {
+  const [page, q] = location.hash.slice(1).split('?');
+  route = PAGES.includes(page) ? page : 'inicio';
+  for (const p of PAGES) $('#' + p).hidden = p !== route;
+  $$('[data-nav]').forEach((a) => (a.dataset.nav === route ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  document.title = TITLES[route];
+  if (route === 'sim' && q) applyQuery(q);
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', go);
+
+/* altura da nav usada pelo layout */
+const setNavH = () => document.documentElement.style.setProperty('--nav-h', $('.nav').offsetHeight + 'px');
+new ResizeObserver(setNavH).observe($('.nav'));
+setNavH();
+
+/* ---------- inicialização ---------- */
+syncSliders();
+render();
+updatePause();
+go();
+</script>
+</body>
+</html>
