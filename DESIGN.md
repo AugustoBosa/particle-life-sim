@@ -1,6 +1,6 @@
 # Design
 
-Mundo visual: **escuro + diagrama de fiação** (mock-up E1, escolhido em 2026-11-28; fusão do "padrão" D com a matriz-circuito de C — ver `docs/redesign/directions.md`). A simulação é sempre a protagonista; a regra (matriz) é mostrada como fiação viva.
+Mundo visual: **escuro + diagrama de fiação** (mock-up E1, escolhido em 2026-11-28; fusão do "padrão" D com a matriz-circuito de C). A simulação é sempre a protagonista; a regra (matriz) é mostrada como fiação viva.
 
 ## Tokens (`src/styles.css`)
 

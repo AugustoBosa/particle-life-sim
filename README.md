@@ -48,8 +48,6 @@ One-time GitHub setup (already done): Settings → Pages → Source = **GitHub A
 ## Documentation
 
 - [DESIGN.md](DESIGN.md) and [PRODUCT.md](PRODUCT.md): visual design and product (Portuguese).
-- [docs/redesign/](docs/redesign/): visual directions and build brief; mock-ups in `mockups/` (open with `npm run dev` → `/mockups/`).
 - [docs/brainstorm.md](docs/brainstorm.md): spec, decisions, physics, current state, known issues and history (Portuguese).
-- [docs/superpowers/plans/](docs/superpowers/plans/): implementation plans for 2D and 3D.
 
 Stack: Vite, React, TypeScript, Three.js. Physics in plain JS on the CPU, with a spatial grid.

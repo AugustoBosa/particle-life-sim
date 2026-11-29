@@ -51,8 +51,6 @@ Configuração única no GitHub (já feita): Settings → Pages → Source = **G
 ## Documentação
 
 - [DESIGN.md](DESIGN.md) e [PRODUCT.md](PRODUCT.md): visual e produto.
-- [docs/redesign/](docs/redesign/): direções visuais, briefing de construção; mock-ups em `mockups/` (abrir com `npm run dev` → `/mockups/`).
 - [docs/brainstorm.md](docs/brainstorm.md): spec, decisões, física, estado atual, problemas conhecidos e histórico.
-- [docs/superpowers/plans/](docs/superpowers/plans/): planos de implementação do 2D e do 3D.
 
 Stack: Vite, React, TypeScript, Three.js. Física em JS puro na CPU, com grid espacial.

@@ -121,6 +121,8 @@ const catalogo: Record<string, string> = {
   "Space": "Espace",
   "right arrow": "flèche droite",
   "Presets": "Préréglages",
+  "Drag to rotate · scroll to zoom": "Glisser pour tourner · molette pour zoomer",
+  "Camera": "Caméra",
 }
 
 export default catalogo
