@@ -11,8 +11,8 @@ repelem segundo uma matriz de regras, e disso surgem padrões que parecem vivos.
 ## Telas
 
 - **Início** (`#/`): simulação viva de fundo e o diagrama de regras, editável.
-- **Como funciona** (`#/guia`): o que é particle life e emergência, com mini-simulações, fiação e a animação de força × distância.
-- **Simulador** (`#/sim`): simulação em tela cheia e painel lateral (no celular, gaveta inferior).
+- **Como funciona** (`#/guia`): o que é particle life e emergência, com mini-simulações, fiação, mini tabelas de regras e a animação de força × distância. No bloco "A tabela de regras" a tabela é clicável: clique numa célula (+0,2; botão direito −0,2) e veja a simulação mudar; **Restaurar** volta ao original.
+- **Simulador** (`#/sim`): simulação em tela cheia e painel lateral. O painel se esconde para a direita (botão ao lado dele); no celular, é uma gaveta inferior.
 
 Idiomas: português, inglês, espanhol, francês, alemão e italiano (seletor na barra do topo; detecta o do navegador).
 
@@ -21,11 +21,11 @@ Idiomas: português, inglês, espanhol, francês, alemão e italiano (seletor na
 - **Regras** (fiação): cada cor é um nó; o fio de A para B diz como A reage a B. Verde atrai, vermelho repele, mais grosso = mais forte.
   Clique num fio: +0,2. Botão direito: −0,2. No celular, ligue **"Toque diminui"** para o toque tirar 0,2.
 - **Quadro de forças**: a mesma tabela só em cores; **Expandir** mostra os valores e deixa digitar cada um (−1 a 1).
-- **Comportamentos**: 8 padrões prontos (aglomerados, cobras, órbitas, caça, células, espirais, cristais, nuvem). Passe o mouse para ver a fiação; clique para aplicar.
+- **Comportamentos**: carrossel com 8 padrões prontos (aglomerados, cobras, órbitas, caça, células, espirais, cristais, nuvem), cada um com uma descrição curta. Passe o mouse para ver a fiação; clique para aplicar. Setas do teclado e Home/End navegam entre os cartões. **Cristais** usa semente: a prévia é exatamente o que é aplicado, e o botão de sortear no cartão gera outro cristal.
 - **Ajustes**: partículas, cores (2–8), raio, atrito (meia-vida), força, rastro, brilho.
 - **Controles**: pausar, passo, resetar, sortear regras, copiar link (a configuração vai na URL; links antigos `#c=…` continuam abrindo).
 - **Atalhos**: espaço pausa, → passo, R reseta, M sorteia, 1–8 aplicam os comportamentos.
-- **3D**: botão "3D" na barra do topo. Arrastar gira, scroll ou pinça dá zoom.
+- **2D / 3D**: seletor no canto superior esquerdo do simulador. No 3D, arrastar gira, scroll ou pinça dá zoom; **Câmera** volta à vista inicial.
 - Seções do painel abrem e fecham; o estado fica salvo.
 
 ## Rodar local

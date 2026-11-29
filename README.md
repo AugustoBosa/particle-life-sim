@@ -10,8 +10,8 @@
 ## Screens
 
 - **Home** (`#/`): live simulation in the background and the editable rule diagram.
-- **How it works** (`#/guia`): what particle life and emergence are, with mini-simulations, wiring diagrams and the force × distance animation.
-- **Simulator** (`#/sim`): full-screen simulation and side panel (bottom drawer on mobile).
+- **How it works** (`#/guia`): what particle life and emergence are, with mini-simulations, wiring diagrams, mini rule tables and the force × distance animation. In "The rule table" block the table is clickable: click a cell (+0.2, right click −0.2) and watch the simulation change; **Restore** brings the original back.
+- **Simulator** (`#/sim`): full-screen simulation and side panel. The panel hides to the right (button beside it); on mobile it is a bottom drawer.
 
 Languages: Portuguese, English, Spanish, French, German and Italian (selector in the top bar; detects the browser's language).
 
@@ -20,11 +20,11 @@ Languages: Portuguese, English, Spanish, French, German and Italian (selector in
 - **Rules** (wiring): each color is a node; the wire from A to B says how A reacts to B. Green attracts, red repels, thicker = stronger.
   Click a wire: +0.2. Right click: −0.2. On mobile, turn on **"Tap decreases"** so a tap subtracts 0.2.
 - **Force table**: the same rules as colors only; **Expand** shows the values and lets you type each one (−1 to 1).
-- **Behaviors**: 8 ready-made patterns (clusters, snakes, orbits, chase, cells, spirals, crystals, cloud). Hover to see the wiring; click to apply.
+- **Behaviors**: carousel with 8 ready-made patterns (clusters, snakes, orbits, chase, cells, spirals, crystals, cloud), each with a short description. Hover to see the wiring; click to apply. Arrow keys and Home/End move between cards. **Crystals** uses a seed: the preview is exactly what gets applied, and the shuffle button on its card draws another crystal.
 - **Settings**: particles, colors (2–8), radius, friction (half-life), force, trail, glow.
 - **Controls**: pause, step, reset, randomize rules, copy link (settings go in the URL; old `#c=…` links still open).
 - **Shortcuts**: space pauses, → steps, R resets, M randomizes, 1–8 apply the behaviors.
-- **3D**: "3D" button in the top bar. Drag to rotate, scroll or pinch to zoom.
+- **2D / 3D**: selector in the top left corner of the simulator. In 3D, drag to rotate, scroll or pinch to zoom; **Camera** resets the view.
 - Panel sections collapse; their state is saved.
 
 ## Run locally

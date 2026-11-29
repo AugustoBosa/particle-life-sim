@@ -63,13 +63,21 @@
       "src_locales_fr_catalogo",
       "src_locales_it",
       "src_locales_it_catalogo",
-      "src_main",
-      "src_screens_simulador_simulador",
-      "src_usesimulador_dims"
+      "src_main"
     ],
     "2": [
       "src_components_fiacao",
+      "src_components_fiacao_fiacao",
+      "src_components_fiacao_fmt",
       "src_components_fiacao_props",
+      "src_components_forcadistancia",
+      "src_components_forcadistancia_casos",
+      "src_components_forcadistancia_curvapath",
+      "src_components_forcadistancia_distancia",
+      "src_components_forcadistancia_forcadistancia",
+      "src_components_forcadistancia_reduzido",
+      "src_components_forcadistancia_x",
+      "src_components_forcadistancia_y",
       "src_components_quadroforcas",
       "src_components_quadroforcas_bolinha",
       "src_components_quadroforcas_forte",
@@ -87,15 +95,20 @@
       "src_cores_fundo",
       "src_cores_nomecor",
       "src_cores_repele",
+      "src_i18n_num",
       "src_i18n_tr",
+      "src_physics_force",
       "src_render",
       "src_render_bg",
       "src_render_cam_inicial",
       "src_render_createrenderer",
       "src_render_dottexture",
       "src_render_palette",
-      "src_screens_inicio",
-      "src_screens_inicio_inicio"
+      "src_screens_guia",
+      "src_screens_guia_guia",
+      "src_screens_guia_m_cores",
+      "src_screens_guia_m_padroes",
+      "src_screens_guia_m_tabela"
     ],
     "3": [
       "src_components_minisim",
@@ -111,19 +124,26 @@
       "src_physics_test_dx",
       "src_physics_test_mk",
       "src_physics_test_p",
-      "src_share",
-      "src_share_clamp",
-      "src_share_decode",
-      "src_share_encode",
-      "src_share_keys",
-      "src_share_test",
-      "src_share_test_params",
+      "src_presets_behavior_test",
+      "src_presets_behavior_test_cache",
+      "src_presets_behavior_test_elongation",
+      "src_presets_behavior_test_fmt",
+      "src_presets_behavior_test_groups",
+      "src_presets_behavior_test_mean",
+      "src_presets_behavior_test_measure",
+      "src_presets_behavior_test_measures",
+      "src_presets_behavior_test_minimg",
+      "src_presets_behavior_test_mulberry32",
+      "src_presets_behavior_test_run",
+      "src_presets_behavior_test_samecolorneighborfrac",
+      "src_presets_behavior_test_seeds",
+      "src_presets_behavior_test_sim",
+      "src_presets_behavior_test_spin",
+      "src_presets_behavior_test_withseed",
+      "src_screens_inicio",
+      "src_screens_inicio_inicio",
       "src_sim2d",
-      "src_sim2d_createsim",
-      "src_usesimulador",
-      "src_usesimulador_params",
-      "src_usesimulador_paramsiniciais",
-      "src_usesimulador_usesimulador"
+      "src_sim2d_createsim"
     ],
     "4": [
       "ref_dom",
@@ -180,15 +200,9 @@
     "6": [
       "src_components_carrosselpresets",
       "src_components_carrosselpresets_carrosselpresets",
+      "src_components_carrosselpresets_descricao",
       "src_components_carrosselpresets_nome",
       "src_components_carrosselpresets_props",
-      "src_components_fiacao_fiacao",
-      "src_components_secao",
-      "src_components_secao_lembrada",
-      "src_components_secao_lembrar",
-      "src_components_secao_nomechave",
-      "src_components_secao_props",
-      "src_components_secao_secao",
       "src_presets",
       "src_presets_build",
       "src_presets_next",
@@ -197,8 +211,21 @@
       "src_screens_simulador",
       "src_screens_simulador_ajuste",
       "src_screens_simulador_ajusteprops",
+      "src_screens_simulador_simulador",
+      "src_share",
+      "src_share_clamp",
+      "src_share_decode",
+      "src_share_encode",
+      "src_share_keys",
+      "src_share_test",
+      "src_share_test_params",
+      "src_usesimulador",
+      "src_usesimulador_dims",
       "src_usesimulador_nomes_presets",
-      "src_usesimulador_presetnome"
+      "src_usesimulador_params",
+      "src_usesimulador_paramsiniciais",
+      "src_usesimulador_presetnome",
+      "src_usesimulador_usesimulador"
     ],
     "7": [
       "docs_brainstorm_critérios_de_pronto",
@@ -218,24 +245,6 @@
       "docs_brainstorm_problemas_conhecidos",
       "docs_brainstorm_problemas_sem_resolver",
       "docs_brainstorm_riscos"
-    ],
-    "8": [
-      "src_components_fiacao_fmt",
-      "src_components_forcadistancia",
-      "src_components_forcadistancia_casos",
-      "src_components_forcadistancia_curvapath",
-      "src_components_forcadistancia_distancia",
-      "src_components_forcadistancia_forcadistancia",
-      "src_components_forcadistancia_reduzido",
-      "src_components_forcadistancia_x",
-      "src_components_forcadistancia_y",
-      "src_i18n_num",
-      "src_physics_force",
-      "src_screens_guia",
-      "src_screens_guia_guia",
-      "src_screens_guia_m_cores",
-      "src_screens_guia_m_padroes",
-      "src_screens_guia_m_tabela"
     ],
     "9": [
       "package_devdependencies",
@@ -275,23 +284,31 @@
     ],
     "13": [
       "vite_config"
+    ],
+    "14": [
+      "src_components_secao",
+      "src_components_secao_lembrada",
+      "src_components_secao_lembrar",
+      "src_components_secao_nomechave",
+      "src_components_secao_props",
+      "src_components_secao_secao"
     ]
   },
   "cohesion": {
     "0": 0.06439393939393939,
-    "1": 0.10804597701149425,
-    "2": 0.15873015873015872,
-    "3": 0.15076923076923077,
+    "1": 0.11904761904761904,
+    "2": 0.12181616832779624,
+    "3": 0.11553030303030302,
     "4": 0.08,
     "5": 0.08695652173913043,
-    "6": 0.14761904761904762,
+    "6": 0.12433862433862433,
     "7": 0.11764705882352941,
-    "8": 0.25833333333333336,
     "9": 0.13333333333333333,
     "10": 0.3611111111111111,
     "11": 1.0,
     "12": 1.0,
-    "13": 1.0
+    "13": 1.0,
+    "14": 0.6
   },
   "gods": [
     {
@@ -325,23 +342,23 @@
       "degree": 11
     },
     {
+      "id": "src_physics_step",
+      "label": "step()",
+      "degree": 9
+    },
+    {
       "id": "src_components_fiacao_fiacao",
       "label": "Fiacao()",
       "degree": 8
     },
     {
-      "id": "src_components_quadroforcas_quadroforcas",
-      "label": "QuadroForcas()",
-      "degree": 7
+      "id": "src_physics_createstate",
+      "label": "createState()",
+      "degree": 8
     },
     {
-      "id": "src_physics_randommatrix",
-      "label": "randomMatrix()",
-      "degree": 7
-    },
-    {
-      "id": "src_physics_step",
-      "label": "step()",
+      "id": "src_components_fiacao_fmt",
+      "label": "fmt()",
       "degree": 7
     }
   ],
@@ -369,6 +386,17 @@
       "why": "bridges separate communities"
     },
     {
+      "source": "Inicio()",
+      "target": "clamp1()",
+      "source_files": [
+        "src/screens/Inicio.tsx",
+        "src/cores.ts"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "bridges separate communities"
+    },
+    {
       "source": "Simulador()",
       "target": "num()",
       "source_files": [
@@ -380,22 +408,11 @@
       "why": "bridges separate communities"
     },
     {
-      "source": "Simulador()",
+      "source": "CarrosselPresets()",
       "target": "tr()",
       "source_files": [
-        "src/screens/Simulador.tsx",
+        "src/components/CarrosselPresets.tsx",
         "src/i18n.ts"
-      ],
-      "confidence": "EXTRACTED",
-      "relation": "calls",
-      "why": "bridges separate communities"
-    },
-    {
-      "source": "Simulador()",
-      "target": "useSimulador()",
-      "source_files": [
-        "src/screens/Simulador.tsx",
-        "src/useSimulador.ts"
       ],
       "confidence": "EXTRACTED",
       "relation": "calls",
@@ -405,18 +422,23 @@
   "questions": [
     {
       "type": "bridge_node",
-      "question": "Why does `tr()` connect `tr` to `ForcaDistancia.tsx`, `i18n.ts`, `Simulador.tsx`?",
-      "why": "High betweenness centrality (0.024) - this node is a cross-community bridge."
+      "question": "Why does `tr()` connect `tr` to `i18n.ts`, `presets.behavior.test.js`, `useSimulador.ts`?",
+      "why": "High betweenness centrality (0.022) - this node is a cross-community bridge."
     },
     {
       "type": "bridge_node",
       "question": "Why does `Particle Life Sim — Spec e registro do projeto` connect `Particle Life Sim — Spec e registro do projeto` to `Product`?",
-      "why": "High betweenness centrality (0.021) - this node is a cross-community bridge."
+      "why": "High betweenness centrality (0.018) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `PRESETS` connect `useSimulador.ts` to `tr`, `presets.behavior.test.js`?",
+      "why": "High betweenness centrality (0.017) - this node is a cross-community bridge."
     },
     {
       "type": "isolated_nodes",
       "question": "What connects `Tela`, `Props`, `Props` to the rest of the system?",
-      "why": "103 weakly-connected nodes found - possible documentation gaps or missing edges."
+      "why": "107 weakly-connected nodes found - possible documentation gaps or missing edges."
     },
     {
       "type": "low_cohesion",
@@ -426,17 +448,12 @@
     {
       "type": "low_cohesion",
       "question": "Should `i18n.ts` be split into smaller, more focused modules?",
-      "why": "Cohesion score 0.10804597701149425 - nodes in this community are weakly interconnected."
+      "why": "Cohesion score 0.11904761904761904 - nodes in this community are weakly interconnected."
     },
     {
       "type": "low_cohesion",
-      "question": "Should `compilerOptions` be split into smaller, more focused modules?",
-      "why": "Cohesion score 0.08 - nodes in this community are weakly interconnected."
-    },
-    {
-      "type": "low_cohesion",
-      "question": "Should `dependencies` be split into smaller, more focused modules?",
-      "why": "Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected."
+      "question": "Should `tr` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.12181616832779624 - nodes in this community are weakly interconnected."
     }
   ]
 }

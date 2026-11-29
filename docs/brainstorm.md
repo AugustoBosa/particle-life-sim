@@ -58,7 +58,10 @@ pode virar assíncrono. A UI e o formato de `params` não mudam. O teste de for�
   link entre 2D e 3D.
 - **Celular:** painel começa fechado, matriz menor no canto inferior, tela cheia via cópias do toro,
   opção "toque diminui" (toque não tem botão direito).
-- **Presets** (select): aglomerados, cobras, órbitas.
+- **Presets:** 8 comportamentos em carrossel (cartão central, vizinhos com fade, setas sobre os cards, teclado), com descrição curta. Cristais com semente (prévia = aplicado, botão de sortear).
+- **Teste de comportamento** (`src/presets.behavior.test.js`): simula cada preset com semente fixa e confere a assinatura (agrupamento, alongamento, rotação, mistura, velocidade).
+- **Guia:** mini tabela ao lado de cada fiação; no bloco da tabela de regras ela é clicável, com Restaurar.
+- **Simulador:** painel recolhível à direita; seletor 2D/3D dentro do simulador (saiu do cabeçalho).
 - **Link compartilhável:** botão "copiar link".
 - **Visual:** rastro (0–0.9) e brilho (mistura aditiva).
 
@@ -126,7 +129,7 @@ A verificação foi feita no painel do navegador do app, que ficava oculto e pau
 1. FPS real da página no 2D e no 3D (só a física isolada foi medida).
 2. Velocidade fixa de 60 passos/s rodando de verdade.
 
-(Copiar link: confirmado pelo usuário no celular.)
+(Copiar link e uso no celular: confirmados pelo usuário em 2026-11-29.)
 
 ### Funcionalidades (ordem sugerida)
 1. Física em WebGPU para 100k+ partículas (~1 dia; ver seção "Física").
@@ -134,6 +137,7 @@ A verificação foi feita no painel do navegador do app, que ficava oculto e pau
 3. Neblina de profundidade e auto-rotação no 3D.
 4. Contador de FPS e screenshot.
 5. VR/WebXR.
+6. Mais presets (ex.: "Cadeias", "Anéis"), cada um com assinatura no teste de comportamento.
 
 ### Polimento pequeno (das revisões de código; nada quebrado)
 1. Slider de partículas vai até 20k, mas acima de ~5k a simulação fica lenta.
@@ -161,3 +165,4 @@ A verificação foi feita no painel do navegador do app, que ficava oculto e pau
 | 2026-11-02 | Documentação final e lista "Em aberto"; projeto em stand-by |
 | 2026-11-02 | Limpeza: branches de feature já mergeadas apagadas (só resta `main`) |
 | 2026-11-28 | Redesenho (branch `redesign`): mock-ups em 2 rodadas, escolhido E1 (escuro + fiação); React + TS; telas Início, Como funciona e Simulador; i18n pt/en/es/fr/de/it; 8 presets; lil-gui removido |
+| 2026-11-29 | Presets revisados (cobras/espirais estavam trocados; órbitas, caça, células e nuvem refeitos) e validados por teste de comportamento; carrossel centralizado com fade e teclado; descrição nos cartões; mini tabela no Início e no Guia (clicável no bloco da tabela); cristais com semente; painel do simulador recolhível; 2D/3D dentro do simulador; deploy manual por decisão; mock-ups e planos antigos removidos |
