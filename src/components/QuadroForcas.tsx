@@ -28,12 +28,26 @@ function Bolinha({ cor }: { cor: number }) {
   return <span className="quadro-bolinha" style={{ background: CORES[cor] }} aria-hidden="true" />
 }
 
-// Versão só de leitura, para explicar: a mesma regra da fiação, em tabela.
-export function MiniTabela({ matrix: M, colors: n }: { matrix: ArrayLike<number>; colors: number }) {
+// Sem onEdit: só leitura, para explicar (a mesma regra da fiação, em tabela).
+// Com onEdit: células clicáveis, como no QuadroForcas (clique +0,2; botão direito ou '-' tira 0,2).
+export function MiniTabela({
+  matrix: M,
+  colors: n,
+  onEdit,
+}: {
+  matrix: ArrayLike<number>
+  colors: number
+  onEdit?: (i: number, j: number, delta: number) => void
+}) {
   const idx = Array.from({ length: n }, (_, k) => k)
   return (
     <figure className="quadro-mini" style={{ "--n": n } as CSSProperties}>
-      <div className="quadro-grade" style={{ '--n': n } as CSSProperties} role="img" aria-label={tr('Tabela de regras', 'Rules table')}>
+      <div
+        className="quadro-grade"
+        style={{ '--n': n } as CSSProperties}
+        role={onEdit ? 'group' : 'img'}
+        aria-label={tr('Tabela de regras', 'Rules table')}
+      >
         <span />
         {idx.map((j) => (
           <Bolinha key={`c${j}`} cor={j} />
@@ -41,9 +55,30 @@ export function MiniTabela({ matrix: M, colors: n }: { matrix: ArrayLike<number>
         {idx.map((i) => (
           <Fragment key={`l${i}`}>
             <Bolinha cor={i} />
-            {idx.map((j) => (
-              <span key={j} className="quadro-celula quadro-celula-ro" style={{ background: fundo(M[i * n + j]) }} />
-            ))}
+            {idx.map((j) => {
+              const v = M[i * n + j]
+              if (!onEdit) return <span key={j} className="quadro-celula quadro-celula-ro" style={{ background: fundo(v) }} />
+              return (
+                <button
+                  key={j}
+                  type="button"
+                  className="quadro-celula"
+                  style={{ background: fundo(v) }}
+                  aria-label={rotulo(i, j, v)}
+                  onClick={() => onEdit(i, j, 0.2)}
+                  onContextMenu={(e) => {
+                    e.preventDefault()
+                    onEdit(i, j, -0.2)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === '−') {
+                      e.preventDefault()
+                      onEdit(i, j, -0.2)
+                    }
+                  }}
+                />
+              )
+            })}
           </Fragment>
         ))}
       </div>

@@ -28,6 +28,16 @@
 .guia-fiacao .quadro-mini figcaption { display: none; } /* libera altura para a fiação */
 .guia-fiacao .fiacao .no text { font-size: 36px; } /* 1201px+: ~11,5px na tela */
 
+/* bloco "A tabela de regras": tabela editável com células de 24px (toque); a fiação perde ~3px de altura */
+.guia-tabela-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.guia-txt .guia-nota { font-size: 1rem; color: var(--muted); }
+.guia-fiacao.guia-tabela-editavel { gap: 4px; padding: 6px; }
+.guia-fiacao.guia-tabela-editavel .quadro-mini { width: min(100%, calc(var(--n) * 26px + 12px)); }
+.guia-tabela-editavel .quadro-grade { gap: 2px; grid-template-columns: 12px repeat(var(--n), 24px); }
+.guia-tabela-editavel .quadro-celula { width: 24px; height: 24px; aspect-ratio: auto; }
+.guia-tabela-editavel .quadro-celula:hover { border-color: var(--text); }
+.guia-tabela-editavel .quadro-celula:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 .guia-fecho { padding: 56px var(--gutter); border-top: 1px solid var(--border); display: grid; gap: 16px; justify-items: start; }
 .guia-fecho p { font-size: 1.1rem; color: var(--muted); }
 

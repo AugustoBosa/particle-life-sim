@@ -1,19 +1,29 @@
 import { useState } from 'react'
+import { RotateCcw } from 'lucide-react'
 import { Fiacao } from '../components/Fiacao'
 import { MiniTabela } from '../components/QuadroForcas'
 import { ForcaDistancia } from '../components/ForcaDistancia'
 import { MiniSim } from '../components/MiniSim'
+import { clamp1 } from '../cores'
 import { num, tr } from '../i18n'
 import { PRESETS } from '../presets.js'
 import './Guia.css'
 
 // matrizes fixas (sem sorteio): o texto de cada bloco bate com o desenho
 const M_CORES = PRESETS.aglomerados(3)
-const M_TABELA = Float32Array.of(0.8, -0.5, 0.3, 0.2, 0.6, -0.9, -0.7, 0.4, 0.5)
+const M_TABELA = Float32Array.of(0.8, -0.5, 0.3, 0.2, 0.6, -0.9, -0.7, 0.4, 0.5) // valor inicial, editável no bloco da tabela
 const M_PADROES = [PRESETS.aglomerados(4), PRESETS.cobras(4), PRESETS.orbitas(4)]
 
 export function Guia() {
   const [padrao, setPadrao] = useState(0)
+  const [tabela, setTabela] = useState(() => Float32Array.from(M_TABELA))
+  const tabelaOriginal = tabela.every((v, k) => v === M_TABELA[k])
+  const editarTabela = (i: number, j: number, delta: number) =>
+    setTabela((m) => {
+      const nova = Float32Array.from(m)
+      nova[i * 3 + j] = clamp1(nova[i * 3 + j] + delta)
+      return nova
+    })
   const nomes = [tr('Aglomerados', 'Clusters'), tr('Cobras', 'Snakes'), tr('Órbitas', 'Orbits')]
   const dicas = [
     tr('Cada cor gruda na própria cor e foge das outras.', 'Each color sticks to itself and runs from the others.'),
@@ -66,17 +76,26 @@ export function Guia() {
               'All the rules fit in a table. The row is the color that reacts; the column is the color that influences. A positive value attracts, a negative one repels, and zero does nothing. The bigger the value, the stronger the rule.',
             )}
           </p>
+          <div className="guia-tabela-acoes">
+            <p className="guia-nota">
+              {tr('Clique numa célula da tabela para somar 0,2; o botão direito subtrai.', 'Click a table cell to add 0.2; right-click subtracts.')}
+            </p>
+            <button type="button" className="btn btn-fantasma" disabled={tabelaOriginal} onClick={() => setTabela(Float32Array.from(M_TABELA))}>
+              <RotateCcw className="ico" aria-hidden="true" />
+              <span>{tr('Restaurar', 'Restore')}</span>
+            </button>
+          </div>
         </div>
         <div className="guia-vis">
           <figure className="guia-mini">
             <div className="guia-quadro">
-              <MiniSim matrix={M_TABELA} colors={3} count={500} label={tr('Simulação ao vivo com uma tabela de regras', 'Live simulation with a rule table')} />
+              <MiniSim matrix={tabela} colors={3} count={500} label={tr('Simulação ao vivo com uma tabela de regras', 'Live simulation with a rule table')} />
             </div>
             <figcaption>{tr('{n} partículas, mesma tabela', '{n} particles, same table', { n: num(500) })}</figcaption>
           </figure>
-          <div className="guia-fiacao">
-            <Fiacao matrix={M_TABELA} colors={3} />
-            <MiniTabela matrix={M_TABELA} colors={3} />
+          <div className="guia-fiacao guia-tabela-editavel">
+            <Fiacao matrix={tabela} colors={3} />
+            <MiniTabela matrix={tabela} colors={3} onEdit={editarTabela} />
           </div>
         </div>
       </article>
