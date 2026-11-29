@@ -1,4 +1,4 @@
-.carrossel { display: grid; gap: 10px; }
+.carrossel { position: relative; }
 .carrossel-trilho { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: 8px; padding-inline: 24%;
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
   /* o cartão central fica inteiro; os vizinhos somem ao chegar na borda */
@@ -23,6 +23,8 @@
 .carrossel-item:focus-within .carrossel-regras { opacity: 1; }
 .carrossel-regras .fiacao { width: 100%; height: 100%; }
 
-.carrossel-nav { display: flex; justify-content: center; gap: 8px; }
-.carrossel-seta { width: 44px; padding: 0; }
+/* setas sobre o carrossel: no meio da altura dos cards, uma em cada extremo (fora da máscara de fade) */
+.carrossel-nav { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding-inline: 2px; pointer-events: none; }
+.carrossel-seta { pointer-events: auto; width: 36px; min-height: 36px; height: 36px; padding: 0; border-radius: 50%;
+  background: rgba(13, 17, 23, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .carrossel-seta:disabled { opacity: 0.35; }
