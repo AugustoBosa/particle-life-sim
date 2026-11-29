@@ -3835,7 +3835,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/screens/Simulador.tsx",
-      "source_location": "L133",
+      "source_location": "L135",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_screens_simulador_simulador",
@@ -8497,5 +8497,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "b3848ceeb0a8b9f0f5e368650ca5d7ee5660a2c0"
+  "built_at_commit": "77ad347df2d3013adbae172eaa4dfb19e54d0015"
 }

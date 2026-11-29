@@ -10,6 +10,8 @@
 .carrossel-cartao { display: grid; width: 100%; padding: 0; overflow: hidden; background: var(--bg); border: 1px solid var(--border);
   border-radius: 12px; color: var(--text); font: 600 12px var(--font); text-align: left; cursor: pointer; }
 .carrossel-cartao:hover { border-color: var(--muted); }
+/* inset: o trilho tem overflow (corta outline sem folga vertical) */
+.carrossel-cartao:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent) inset; }
 .carrossel-cartao[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .carrossel-vista { position: relative; display: block; aspect-ratio: 1; background: var(--bg); }
 .carrossel-vista .mini-sim { position: absolute; inset: 0; }

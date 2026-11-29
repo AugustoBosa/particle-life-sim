@@ -1,7 +1,7 @@
 # Graph Report - particle_life_sim  (2026-11-29)
 
 ## Corpus Check
-- 40 files · ~22,130 words
+- 40 files · ~22,380 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b3848cee`
+- Built from commit: `77ad347d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

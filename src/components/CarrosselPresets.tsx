@@ -43,6 +43,22 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
   // semente do cristal mostrado; prévia e aplicação usam a mesma
   const [semente, setSemente] = useState(1)
   const sortearCristal = tr('Sortear outro cristal', 'Shuffle another crystal')
+  const rotuloCarrossel = tr('Comportamentos prontos', 'Ready-made behaviors')
+  const tipoCarrossel = tr('carrossel', 'carousel')
+
+  // setas e Home/End movem o foco entre cartões (sem aplicar: só Enter/Espaço/clique aplicam)
+  const teclarTrilho = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const cartoes = Array.from(trilho.current?.querySelectorAll<HTMLButtonElement>('.carrossel-cartao') ?? [])
+    const atual = cartoes.indexOf(e.target as HTMLButtonElement)
+    if (atual < 0) return
+    const destino = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: cartoes.length - 1 }[e.key]
+    if (destino === undefined) return
+    e.preventDefault()
+    const i = Math.min(Math.max(destino, 0), cartoes.length - 1)
+    const cartao = cartoes[i]
+    cartao.focus({ preventScroll: true })
+    cartao.parentElement?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+  }
 
   // matrizes estáveis por número de cores e semente
   const matrizes = useMemo(() => {
@@ -68,7 +84,15 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
 
   return (
     <div className="carrossel">
-      <div className="carrossel-trilho" ref={trilho} onScroll={atualizarBorda}>
+      <div
+        className="carrossel-trilho"
+        ref={trilho}
+        onScroll={atualizarBorda}
+        onKeyDown={teclarTrilho}
+        role="group"
+        aria-roledescription={tipoCarrossel}
+        aria-label={rotuloCarrossel}
+      >
         {NOMES_PRESETS.map((k) => {
           const nome = NOME[k]()
           const descricao = DESCRICAO[k]()

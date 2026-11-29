@@ -133,6 +133,10 @@ const catalogo: Record<string, string> = {
   "Structures that freeze": "Structures qui se figent",
   "Gas that never organizes": "Gaz qui ne s'organise jamais",
   "Shuffle another crystal": "Tirer un autre cristal",
+  "Click a table cell to add 0.2; right-click subtracts.": "Cliquez sur une case du tableau pour ajouter 0,2 ; le clic droit soustrait.",
+  "Restore": "Restaurer",
+  "Ready-made behaviors": "Comportements prêts",
+  "carousel": "carrousel",
 }
 
 export default catalogo

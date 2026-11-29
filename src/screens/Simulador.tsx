@@ -96,6 +96,8 @@ export function Simulador() {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const alvo = e.target as HTMLElement | null
     if (alvo?.closest('input, textarea, select, [contenteditable="true"]')) return
+    // dentro do carrossel, setas/Home/End movem o foco dos cartões (não passo nem outra ação)
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) && alvo?.closest('.carrossel')) return
     if (document.querySelector('dialog[open]')) return
     // espaço num botão já dispara o clique dele: não duplica
     if (e.key === ' ' && alvo?.closest('button, a')) return
