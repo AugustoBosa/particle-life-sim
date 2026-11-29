@@ -124,12 +124,8 @@ no navegador, 10k gastam 44–82 ms/passo (varia com a matriz). 10k fica para a 
 ### Problemas sem resolver
 1. **10k partículas abaixo de 50 FPS no 2D** (44–82 ms/passo). Critério rebaixado para 5k; 10k depende da fase GPU.
 
-### Nunca verificado em navegador visível
-A verificação foi feita no painel do navegador do app, que ficava oculto e pausava o `requestAnimationFrame`.
-1. FPS real da página no 2D e no 3D (só a física isolada foi medida).
-2. Velocidade fixa de 60 passos/s rodando de verdade.
-
-(Copiar link e uso no celular: confirmados pelo usuário em 2026-11-29.)
+### Verificado em navegador visível (usuário, 2026-11-29)
+Copiar link, uso no celular, FPS real (3D com 5.000 partículas: 60 FPS), velocidade fixa de 60 passos/s e botão "Salvar imagem" (download). Nada pendente de verificação.
 
 ### Funcionalidades (ordem sugerida)
 1. Física em WebGPU para 100k+ partículas (~1 dia; ver seção "Física").
