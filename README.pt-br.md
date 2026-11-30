@@ -4,7 +4,7 @@
 Simulador de *particle life* no navegador, em 2D e 3D. Partículas de até 8 cores se atraem ou se
 repelem segundo uma matriz de regras, e disso surgem padrões que parecem vivos.
 
-> **Status:** redesenhado em 2026-11: React + TypeScript, três telas, seis idiomas. Detalhes do visual em [DESIGN.md](DESIGN.md).
+> **Status:** redesenhado em 2026-11: React + TypeScript, três telas, seis idiomas.
 
 **Abrir:** https://augustobosa.github.io/particle-life-sim/ · **3D:** https://augustobosa.github.io/particle-life-sim/?3d
 
@@ -46,10 +46,5 @@ npm run deploy
 ```
 
 Configuração única no GitHub (já feita): Settings → Pages → Source = **GitHub Actions**.
-
-## Documentação
-
-- [DESIGN.md](DESIGN.md) e [PRODUCT.md](PRODUCT.md): visual e produto.
-- [docs/brainstorm.md](docs/brainstorm.md): spec, decisões, física, estado atual, problemas conhecidos e histórico.
 
 Stack: Vite, React, TypeScript, Three.js. Física em JS puro na CPU, com grid espacial.
