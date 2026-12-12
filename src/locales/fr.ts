@@ -153,6 +153,8 @@ const catalogo: Record<string, string> = {
   "Push particles": "Repousser les particules",
   "drag": "glisser",
   "right button": "bouton droit",
+  "Above 10,000 the radius shrinks to keep the density: more structures, smaller ones.": "Au-delà de 10 000, le rayon diminue pour garder la densité : plus de structures, plus petites.",
+  "Above 50,000 it may run slowly, depending on the graphics card.": "Au-delà de 50 000, cela peut ralentir selon la carte graphique.",
 }
 
 export default catalogo

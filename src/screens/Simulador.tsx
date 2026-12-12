@@ -5,7 +5,8 @@ import { Fiacao } from '../components/Fiacao'
 import { QuadroForcas } from '../components/QuadroForcas'
 import { CarrosselPresets } from '../components/CarrosselPresets'
 import { Secao } from '../components/Secao'
-import { NOMES_PRESETS, dims, useSimulador, type PresetNome } from '../useSimulador'
+import { MAX_CPU, MAX_GPU, NOMES_PRESETS, dims, useSimulador, type PresetNome } from '../useSimulador'
+import { DENSIDADE_REF } from '../physics.js'
 import './Simulador.css'
 
 // Campo deslizante. Sem `aoSoltar`: aplica a cada mudança (`aoMudar`).
@@ -19,12 +20,23 @@ type AjusteProps = {
   formato: (v: number) => string
   aoMudar?: (v: number) => void
   aoSoltar?: (v: number) => void
+  log?: boolean // escala logarítmica (500 → 1.000.000); o valor é arredondado a 2 algarismos
 }
 
-function Ajuste({ nome, valor, min, max, step, formato, aoMudar, aoSoltar }: AjusteProps) {
+// 2 algarismos significativos: 12.345 → 12.000, 487.000 → 490.000
+const redondo = (v: number) => {
+  const e = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1)
+  return Math.round(v / e) * e
+}
+
+function Ajuste({ nome, valor, min, max, step, formato, aoMudar, aoSoltar, log }: AjusteProps) {
   const [rascunho, setRascunho] = useState<number | null>(null)
   const mostrado = rascunho ?? valor
-  const pct = ((mostrado - min) / (max - min)) * 100
+  // com `log`, o input trabalha em log10 e o valor real é 10^x
+  const de = (x: number) => (log ? Math.min(max, redondo(10 ** x)) : x)
+  const para = (v: number) => (log ? Math.log10(v) : v)
+  const [lo, hi] = [para(min), para(max)]
+  const pct = ((para(mostrado) - lo) / (hi - lo)) * 100
 
   const soltar = (v: number) => {
     setRascunho(null)
@@ -39,18 +51,19 @@ function Ajuste({ nome, valor, min, max, step, formato, aoMudar, aoSoltar }: Aju
       </span>
       <input
         type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={mostrado}
+        min={lo}
+        max={hi}
+        step={log ? 0.01 : step}
+        value={para(mostrado)}
+        aria-valuetext={formato(mostrado)}
         style={{ '--p': `${pct}%` } as CSSProperties}
         onChange={(e) => {
-          const v = e.currentTarget.valueAsNumber
+          const v = de(e.currentTarget.valueAsNumber)
           if (aoSoltar) setRascunho(v)
           else aoMudar?.(v)
         }}
-        onPointerUp={(e) => aoSoltar && soltar(e.currentTarget.valueAsNumber)}
-        onKeyUp={(e) => aoSoltar && soltar(e.currentTarget.valueAsNumber)}
+        onPointerUp={(e) => aoSoltar && soltar(de(e.currentTarget.valueAsNumber))}
+        onKeyUp={(e) => aoSoltar && soltar(de(e.currentTarget.valueAsNumber))}
       />
     </label>
   )
@@ -60,7 +73,7 @@ export function Simulador() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // a re-renderização vem do `versao` interno do hook a cada ação; não é preciso lê-lo aqui
   const fpsRef = useRef<HTMLElement>(null)
-  const { params: p, acoes } = useSimulador(canvasRef, fpsRef)
+  const { params: p, acoes, gpu } = useSimulador(canvasRef, fpsRef)
   const [presetAtual, setPresetAtual] = useState<PresetNome | null>(null)
   const [info, setInfo] = useState('')
   const [aviso, setAviso] = useState('')
@@ -260,13 +273,27 @@ export function Simulador() {
               nome={tr('Partículas', 'Particles')}
               valor={p.count}
               min={500}
-              max={10000}
+              max={gpu ? MAX_GPU : MAX_CPU}
               step={500}
+              log={!!gpu}
               formato={(v) => num(v)}
               aoSoltar={(v) => acoes.definir('count', v)}
             />
-            {p.count > 5000 && (
+            {!gpu && p.count > 5000 && (
               <p className="sim-dica">{tr('Acima de 5.000 pode ficar lento.', 'Above 5,000 it may run slowly.')}</p>
+            )}
+            {gpu && p.count > DENSIDADE_REF && (
+              <p className="sim-dica">
+                {tr(
+                  'Acima de 10.000 o raio encolhe para manter a densidade: mais estruturas, menores.',
+                  'Above 10,000 the radius shrinks to keep the density: more structures, smaller ones.',
+                )}
+              </p>
+            )}
+            {gpu && p.count > 50000 && (
+              <p className="sim-dica">
+                {tr('Acima de 50.000 pode ficar lento, conforme a placa de vídeo.', 'Above 50,000 it may run slowly, depending on the graphics card.')}
+              </p>
             )}
             <Ajuste
               nome={tr('Cores', 'Colors')}

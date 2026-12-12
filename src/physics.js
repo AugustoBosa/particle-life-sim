@@ -8,6 +8,12 @@ export function force(r, a) {
   return 0;
 }
 
+// densidade automática: acima de 10k o raio encolhe para cada partícula manter as mesmas ~vizinhas de 10k
+// (custo por passo ∝ N·vizinhas; com raio fixo, 1M daria ~100× mais vizinhas por partícula)
+export const DENSIDADE_REF = 10000;
+export const raioEfetivo = (rMax, count, dims) =>
+  count > DENSIDADE_REF ? rMax * Math.pow(DENSIDADE_REF / count, 1 / dims) : rMax;
+
 export function randomMatrix(n) {
   return Float32Array.from({ length: n * n }, () => Math.random() * 2 - 1);
 }
