@@ -25,7 +25,7 @@
   border-radius: 14px; background: var(--surface-solid); min-width: 0; overflow: hidden; }
 .guia-fiacao .fiacao { flex: 1 1 0; min-height: 0; height: 0; width: 100%; }
 .guia-fiacao .quadro-mini { flex: none; margin: 0; width: min(100%, calc(var(--n) * 16px + 12px)); } /* células de 12px: tabela com 60-76px de altura */
-.guia-fiacao .quadro-mini figcaption { display: none; } /* libera altura para a fiação */
+.guia-fiacao .quadro-mini figcaption { font-size: 0.8rem; line-height: 1.2; white-space: nowrap; width: max-content; justify-self: center; } /* mais larga que a tabela: transborda centrada */
 .guia-fiacao .fiacao .no text { font-size: 36px; } /* 1201px+: ~11,5px na tela */
 
 /* bloco "A tabela de regras": tabela editável com células de 24px (toque); a fiação perde ~3px de altura */
@@ -44,13 +44,16 @@
 @media (max-width: 600px) {
   .guia-bloco, .guia-bloco.inverso { grid-template-columns: minmax(0, 1fr); padding: 40px var(--gutter); gap: 24px; }
   .guia-bloco.inverso .guia-txt { order: 0; }
-  .guia-vis { grid-template-columns: minmax(0, 1fr); }
+  .guia-vis { grid-template-columns: minmax(0, 1fr); --h: 280px; }
+  .guia-fiacao .fiacao .no text { font-size: 55px; } /* fiação larga e baixa: fonte maior no viewBox para ~11px na tela */
   .guia-intro { padding: 36px var(--gutter) 28px; }
   .guia-fecho { padding: 40px var(--gutter); }
 }
 
-/* até 1200px: sim e fiação empilhados, para a fiação ter largura e os rótulos não cortarem */
-@media (max-width: 1200px) {
-  .guia-vis { grid-template-columns: minmax(0, 1fr); }
-  .guia-fiacao .fiacao .no text { font-size: 55px; } /* ~11-12px na tela */
+/* 601-1200px: texto em cima, sim e fiação lado a lado embaixo (empilhar os dois na coluna estreita deixava o bloco alto demais) */
+@media (min-width: 601px) and (max-width: 1200px) {
+  .guia-bloco, .guia-bloco.inverso { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .guia-bloco.inverso .guia-txt { order: 0; }
+  .guia-txt p { max-width: 70ch; }
+  .guia-vis { --h: clamp(340px, 38vw, 380px); } /* a fiação divide a altura com a tabela: abaixo de ~340px os rótulos ficam ilegíveis */
 }
