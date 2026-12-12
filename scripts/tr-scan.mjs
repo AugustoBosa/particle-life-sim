@@ -1,5 +1,5 @@
 // Varre o código por chamadas tr('pt', 'en'[, vars]) e devolve os literais.
-// Usado pelo teste de completude (src/i18n.test.ts) e por `npm run i18n:chaves`.
+// Usado pelo teste de completude (src/i18n.test.ts).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 

@@ -1,51 +1,128 @@
-# Particle Life Sim: artificial life simulator online
+# Particle Life Sim
 [![en](https://img.shields.io/badge/lang-en-red.svg)](README.md) [![pt-br](https://img.shields.io/badge/lang-pt--br-green.svg)](README.pt-br.md)
 
-*Particle life* simulator in the browser, in 2D and 3D. Particles of up to 8 colors attract or repel each other according to a rule matrix, and life-like patterns emerge.
+**Simple rules. Living behavior.**
 
-> **Status:** redesigned in 2026-11 (React + TypeScript, three screens, six languages). In 2026-12: WebGPU physics up to 1 million particles, mouse/touch pulls and pushes, 10 behaviors.
+An artificial life simulator that runs in your browser. Particles of different colors attract or repel each other according to a table of rules. Nobody programs a "snake", a "cell" or an "orbit". Even so, those shapes appear on their own, from these local rules alone. This is **emergence**: complex, organized behavior arising from simple rules.
 
-**Open:** https://augustobosa.github.io/particle-life-sim/ · **3D:** https://augustobosa.github.io/particle-life-sim/?3d
+**▶ Open:** https://augustobosa.github.io/particle-life-sim/ · **3D:** https://augustobosa.github.io/particle-life-sim/?3d
 
-## Screens
+## Try it in 30 seconds
 
-- **Home** (`#/`): live simulation in the background and the editable rule diagram.
-- **How it works** (`#/guia`): what particle life and emergence are, with mini-simulations, wiring diagrams, mini rule tables and the force × distance animation. In "The rule table" block the table is clickable: click a cell (+0.2, right click −0.2) and watch the simulation change; **Restore** brings the original back.
-- **Simulator** (`#/sim`): full-screen simulation and side panel. The panel hides to the right (button beside it); on mobile it is a bottom drawer.
+1. Open the **Simulator** and flip through the **Behaviors**: 10 ready-made patterns, such as snakes, orbits, cells, crystals and caterpillars.
+2. Click a wire in the **wiring diagram**: each wire is a rule ("A is drawn to B"). Green attracts, red repels. The pattern changes right away.
+3. Drag the mouse over the particles: the left button pulls, the right button pushes.
+4. **How it works** explains it step by step, with live mini-simulations.
 
-Languages: Portuguese, English, Spanish, French, German and Italian (selector in the top bar; detects the browser's language).
+Works on desktop and mobile, in Portuguese, English, Spanish, French, German and Italian.
 
-## Using the simulator
+## Features
 
-- **Rules** (wiring): each color is a node; the wire from A to B says how A reacts to B. Green attracts, red repels, thicker = stronger.
-  Click a wire: +0.2. Right click: −0.2. On mobile, turn on **"Tap inverts"** so a tap subtracts 0.2.
-- **Force table**: the same rules as colors only; **Expand** shows the values and lets you type each one (−1 to 1).
-- **Behaviors**: carousel with 10 ready-made patterns (clusters, snakes, orbits, chase, cells, spirals, crystals, cloud, chains, caterpillars), each with a short description. Hover to see the wiring; click to apply. Arrow keys and Home/End move between cards. **Crystals** uses a seed: the preview is exactly what gets applied, and the shuffle button on its card draws another crystal.
-- **Mouse and touch on the simulation**: drag to pull particles, right button pushes. With **"Tap inverts"** on, touch pushes.
-- **Settings**: particles, colors (2–8), radius, friction (half-life), force, trail, glow. With WebGPU the particle slider goes up to 1,000,000 (log scale); without it, up to 10,000. Above 10,000 the radius shrinks to keep the density.
-- **Controls**: pause, step, reset, randomize rules, copy link (settings go in the URL; old `#c=…` links still open).
-- **Shortcuts**: space pauses, → steps, R resets, M randomizes, 1–9 and 0 apply the behaviors.
-- **2D / 3D**: selector in the top left corner of the simulator. In 3D, drag to rotate, Shift + drag pulls, scroll or pinch to zoom; on mobile the **Rotate/Push** button switches the gesture. **Camera** resets the view.
-- Panel sections collapse; their state is saved.
+- **Three screens:** Home (background simulation and editable rules), How it works (guide with mini-simulations and the force × distance animation) and Simulator (full screen with a panel).
+- **2D and 3D:** in 3D, drag rotates the camera and Shift + drag pulls particles. On mobile, the Rotate/Push button switches the gesture.
+- **Up to 1,000,000 particles** with WebGPU. Without WebGPU, the limit is 10,000 on the CPU.
+- **Editable rules:** through the wiring diagram or the force table (values from −1 to 1). Click adds 0.2, right click subtracts. On mobile, "Tap inverts" flips the sign.
+- **Settings:** particles, colors (2 to 8), radius, friction, force, trail and glow.
+- **Sharing:** "Copy link" stores the rules and settings in the URL. "Save image" downloads a PNG.
+- **Shortcuts:**
+  - Space pauses, → steps once.
+  - R resets, M randomizes the rules.
+  - 1–9 and 0 apply the behaviors.
+
+## How it works (technical)
+
+### The physics
+
+Each particle has a position, a velocity and a color. For each pair of particles closer than the radius `rMax`, the force depends on `r = distance / rMax` and on the rule `a = matrix[colorA][colorB]` (from −1 to 1):
+
+```
+r < β        →  r/β − 1                          (universal short-range repulsion, β = 0.3)
+β ≤ r < 1    →  a · (1 − |2r − 1 − β| / (1 − β))  (attraction or repulsion from the rule)
+r ≥ 1        →  0
+```
+
+Each step, `v = v · friction + F · rMax · force · dt`, then `p += v · dt`. Space is a torus: whatever leaves one side comes back on the other, and distances use the minimum image. The simulation runs 60 steps per second, the same on 60, 120 or 144 Hz screens.
+
+**Automatic density.** Above 10,000 particles the effective radius shrinks to `rMax · (10000/n)^(1/dims)`. Each particle then keeps the same number of neighbors it had at 10,000. Without this, a million particles would collapse into one mass and stall. The result is more structures, each one smaller.
+
+### Two engines, one physics
+
+| | GPU (default when WebGPU is available) | CPU (fallback) |
+|---|---|---|
+| Code | `src/gpu/sim.js` (WGSL) and `src/gpu/render.js` | `src/physics.js` and `src/render.js` (Three.js/WebGL) |
+| Limit | 1,000,000 particles | 10,000 |
+| Neighbors | Counting-sort grid, in 5 dispatches per step: clear → count (`atomicAdd` per cell) → sum (prefix sum) → scatter (reorders particles by cell) → force (half-radius cells) | Spatial grid with positions copied in cell order |
+| Rendering | Instanced quads that read the storage buffer directly, with no copy back to the CPU | `THREE.Points` |
+
+- `?cpu` in the URL forces the CPU engine.
+- Both engines give the same result: `src/gpu/checar.js` compares 3 GPU steps with the CPU (300 particles, 2D and 3D, with and without the pointer), with a difference of ~5e-8.
+- Drawing is the same in both engines:
+  - 2D: orthographic camera, and only the visible torus copies are drawn, so the screen fills without stretching.
+  - 3D: perspective camera, OrbitControls, a wireframe cube and depth fog.
+  - The trail uses a texture that fades each frame.
+  - Glow uses additive blending.
+
+### Measured performance
+
+Measured on an Intel Iris Xe (integrated GPU), in 2D, at 60 steps per second. Times come from GPU timestamps (`src/gpu/medir.js`).
+
+| Particles | Cloud (FPS) | Snakes (FPS) |
+|---|---|---|
+| 10,000 | 60 | 60 |
+| 50,000 | 60 | 35 |
+| 100,000 | 60 | 21 |
+| 250,000 | 36 | 8 |
+| 500,000 | 19 | 4 |
+| 1,000,000 | 10 | 2 |
+
+The bottleneck is the physics. Patterns that pack particles together, such as Snakes, have many more neighbors per particle. Dedicated GPUs go further.
+
+### Interface
+
+- React 19 + TypeScript + Vite, with a hash router (`#/`, `#/guia`, `#/sim`).
+- The **wiring diagram** is custom SVG: each color is a node, and each wire is a rule whose thickness follows its strength.
+- **i18n** is custom: `tr('texto em pt', 'text in en')` in the code, plus catalogs `src/locales/{de,es,fr,it}.ts` keyed by the English sentence. A test fails if any translation is missing.
+- The **share link** encodes colors, radius, friction, force and the matrix in the URL `#`. Values are validated and clamped, because the link can come from anyone.
+
+### Structure
+
+```
+src/
+├── screens/           Inicio, Guia, Simulador (Home, How it works, Simulator)
+├── components/        Fiacao (wiring), QuadroForcas (force table), CarrosselPresets, ForcaDistancia, MiniSim, Secao, SeletorIdioma
+├── useSimulador.ts    GPU/CPU choice, fixed-step loop, pointer, panel actions
+├── physics.js         CPU physics (and the reference for the GPU)
+├── render.js          WebGL renderer for the CPU engine
+├── camera.js          camera shared by both renderers (2D/3D, screen → world)
+├── gpu/               WebGPU physics and rendering; checar.js and medir.js are dev tools
+├── sim2d.js           mini-simulations on Home and How it works
+├── presets.js         the 10 behaviors
+├── share.js           share link
+└── i18n.ts, locales/  translations
+```
+
+### Tests
+
+```bash
+npm test   # node --test (physics, presets, behavior, link) + vitest (translations)
+```
+
+- **Physics:** force curve, attraction and repulsion, torus wrap, pointer, and comparison with brute force in 2D and 3D.
+- **Behavior:** simulates each preset with a fixed seed and checks the pattern's "signature": clustering, elongation, rotation, mixing and speed. A physics change that breaks "Snakes" fails the test.
 
 ## Run locally
 
 ```bash
 npm install
-npm run dev
+npm run dev      # http://localhost:5173
 npm test
+npm run build
 ```
 
 ## Deploy
 
-Deploy is manual (decision, 2026-11-29): pushing to `main` does not trigger the workflow in this repo. After pushing, run:
+GitHub Pages, through GitHub Actions (`.github/workflows/deploy.yml`). Deploy is manual: after pushing, run `npm run deploy`, which runs `gh workflow run Deploy --ref main`.
 
-```bash
-npm run deploy
-```
+## Status
 
-One-time GitHub setup (already done): Settings → Pages → Source = **GitHub Actions**.
-
-Stack: Vite, React, TypeScript, Three.js. Physics on WebGPU (WGSL, counting-sort spatial grid) when the browser supports it; otherwise plain JS on the CPU with a spatial grid and WebGL rendering. `?cpu` in the URL forces the CPU path.
-
-Measured on an Intel Iris Xe (2D, 60 steps/s): 60 FPS up to ~100,000 particles with Cloud and ~30,000 with Snakes; 1,000,000 runs at ~10 FPS (Cloud) and ~2 FPS (Snakes). Dedicated GPUs go further.
+Finished in December 2026. Ideas with no priority: VR/WebXR, and measuring performance in 3D and on dedicated GPUs.
