@@ -17,6 +17,8 @@ const NOME: Record<PresetNome, () => string> = {
   espirais: () => tr('Espirais', 'Spirals'),
   cristais: () => tr('Cristais', 'Crystals'),
   nuvem: () => tr('Nuvem', 'Cloud'),
+  cadeias: () => tr('Cadeias', 'Chains'),
+  lagartas: () => tr('Lagartas', 'Caterpillars'),
 }
 
 // frase curta sob o nome: o que o preset faz (uma linha, com ellipsis)
@@ -29,6 +31,8 @@ const DESCRICAO: Record<PresetNome, () => string> = {
   espirais: () => tr('Cataventos girando', 'Spinning pinwheels'),
   cristais: () => tr('Estruturas que congelam', 'Structures that freeze'),
   nuvem: () => tr('Gás que não se organiza', 'Gas that never organizes'),
+  cadeias: () => tr('Fios de cores alternadas', 'Threads of alternating colors'),
+  lagartas: () => tr('Segmentos na ordem do arco-íris', 'Segments in rainbow order'),
 }
 
 type Props = {

@@ -218,6 +218,26 @@ test('nuvem: vizinho mais próximo ~1/6 (sem segregação por cor)', () => {
   assert.ok(Math.abs(mean(measures('nuvem'), 'same') - 1 / 6) < 0.05);
 });
 
+test('cristais: quase parados e com cores misturadas', () => {
+  const s = mean(measures('cristais'), 'speed');
+  assert.ok(s <= 0.15 * mean(measures('cobras'), 'speed'), `cristais ${s}`);
+  assert.ok(mean(measures('cristais'), 'mixed') >= 0.9);
+});
+
+test('cadeias: fios alongados, lentos e de cores alternadas', () => {
+  const c = measures('cadeias');
+  assert.ok(mean(c, 'elong') >= 1.8 * mean(measures('orbitas'), 'elong'), `cadeias ${mean(c, 'elong')}`);
+  assert.ok(mean(c, 'speed') <= 0.25 * mean(measures('cobras'), 'speed'), `cadeias ${mean(c, 'speed')}`);
+  assert.ok(mean(c, 'same') <= 0.5, `cadeias ${mean(c, 'same')}`);
+});
+
+test('lagartas: mais alongadas que cobras, paradas e com segmentos de uma cor', () => {
+  const l = measures('lagartas');
+  assert.ok(mean(l, 'elong') >= 1.5 * mean(measures('cobras'), 'elong'), `lagartas ${mean(l, 'elong')}`);
+  assert.ok(mean(l, 'speed') <= 0.25 * mean(measures('cobras'), 'speed'), `lagartas ${mean(l, 'speed')}`);
+  assert.ok(mean(l, 'same') >= 0.7, `lagartas ${mean(l, 'same')}`);
+});
+
 test('nenhuma dupla de presets gera matriz idêntica para n=6', () => {
   const mats = Object.keys(PRESETS).map((name) => [name, withSeed(7, () => PRESETS[name](N))]);
   for (let a = 0; a < mats.length; a++) {

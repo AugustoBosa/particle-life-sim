@@ -32,4 +32,8 @@ export const PRESETS = {
   },
   // todos se repelem de leve, sem distinguir cor: gás que nunca se organiza
   nuvem: (n) => build(n, () => -0.1),
+  // foge da própria cor e atrai as duas vizinhas: fios finos de cores alternadas, quase parados
+  cadeias: (n) => build(n, (i, j) => (i === j ? -0.2 : next(i, j, n) || next(j, i, n) ? 0.6 : -0.1)),
+  // gruda em si e nas duas vizinhas, foge do resto: correntes longas com segmentos na ordem do arco-íris
+  lagartas: (n) => build(n, (i, j) => (i === j ? 0.5 : next(i, j, n) || next(j, i, n) ? 0.6 : -0.6)),
 };

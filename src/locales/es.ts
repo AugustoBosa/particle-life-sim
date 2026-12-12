@@ -142,6 +142,10 @@ const catalogo: Record<string, string> = {
   "Hide panel": "Ocultar panel",
   "Save image": "Guardar imagen",
   "Above 5,000 it may run slowly.": "Por encima de 5.000 puede ir lento.",
+  "Chains": "Cadenas",
+  "Caterpillars": "Orugas",
+  "Threads of alternating colors": "Hilos de colores alternos",
+  "Segments in rainbow order": "Segmentos en orden de arcoíris",
 }
 
 export default catalogo

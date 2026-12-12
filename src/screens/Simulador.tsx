@@ -113,8 +113,9 @@ export function Simulador() {
       acoes.reset()
     } else if (e.key === 'm' || e.key === 'M') {
       sortear()
-    } else if (/^[1-8]$/.test(e.key)) {
-      const nome = NOMES_PRESETS[Number(e.key) - 1]
+    } else if (/^[0-9]$/.test(e.key)) {
+      // 1–9 e 0 = 10º
+      const nome = NOMES_PRESETS[(Number(e.key) + 9) % 10]
       if (nome) aplicarPreset(nome)
     }
   }
@@ -358,8 +359,8 @@ export function Simulador() {
               <li>
                 {tr('Presets', 'Presets')}
                 <span className="sim-teclas">
-                  {NOMES_PRESETS.map((_, k) => (
-                    <kbd key={k}>{k + 1}</kbd>
+                  {NOMES_PRESETS.slice(0, 10).map((_, k) => (
+                    <kbd key={k}>{(k + 1) % 10}</kbd>
                   ))}
                 </span>
               </li>
