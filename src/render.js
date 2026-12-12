@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-import { CORES, FUNDO, ACENTO } from './cores';
+import { CORES, FUNDO, ACENTO, ATRAI, REPELE } from './cores';
 
 const BG = new THREE.Color(FUNDO);
 const PALETTE = CORES.map((h) => new THREE.Color(h));
@@ -68,6 +68,17 @@ export function createRenderer(canvas, dims) {
     scene.add(box);
   }
 
+  // indicador do ponteiro: círculo (2D) ou esfera de arame (3D), verde atrai, rosa repele
+  const indicador = is3d
+    ? new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1, 1)), new THREE.LineBasicMaterial({ transparent: true, opacity: 0.35, fog: false }))
+    : new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 48 }, (_, k) => new THREE.Vector3(Math.cos((k / 48) * Math.PI * 2), Math.sin((k / 48) * Math.PI * 2), 0))),
+      new THREE.LineBasicMaterial({ transparent: true, opacity: 0.6 }),
+    );
+  indicador.visible = false;
+  scene.add(indicador);
+  const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), alvo = new THREE.Vector3(), CENTRO = new THREE.Vector3(0.5, 0.5, 0.5);
+
   function resize() {
     const w = window.innerWidth, h = window.innerHeight, a = w / h;
     renderer.setSize(w, h);
@@ -116,6 +127,30 @@ export function createRenderer(canvas, dims) {
       renderer.render(fadeScene, fadeCamera);
       renderer.clearDepth();
       renderer.render(scene, camera);
+    },
+    // ponto do mundo sob o cursor. 2D: desprojeta e dá a volta no toro. 3D: ponto do raio da câmera mais perto
+    // do centro do cubo, preso dentro do cubo.
+    paraMundo(clientX, clientY) {
+      const r = canvas.getBoundingClientRect();
+      const u = (clientX - r.left) / r.width, v = (clientY - r.top) / r.height;
+      if (!is3d) {
+        const x = camera.left + u * (camera.right - camera.left), y = camera.top - v * (camera.top - camera.bottom);
+        return { x: x - Math.floor(x), y: y - Math.floor(y), z: 0, vx: x, vy: y };
+      }
+      ndc.set(u * 2 - 1, 1 - v * 2);
+      raycaster.setFromCamera(ndc, camera);
+      raycaster.ray.closestPointToPoint(CENTRO, alvo).clampScalar(0, 1);
+      return { x: alvo.x, y: alvo.y, z: alvo.z, vx: alvo.x, vy: alvo.y };
+    },
+    // durante o gesto de puxar/empurrar a câmera não gira
+    interagir(ponteiro) {
+      if (controls) controls.enabled = !ponteiro;
+      indicador.visible = !!ponteiro;
+      if (!ponteiro) return;
+      indicador.position.set(ponteiro.vx, ponteiro.vy, ponteiro.z);
+      indicador.scale.setScalar(ponteiro.raio);
+      indicador.material.color.set(ponteiro.sinal > 0 ? ATRAI : REPELE);
+      if (controls) controls.autoRotate = false;
     },
     resetCamera() {
       if (!controls) return;

@@ -40,6 +40,20 @@ test('step: interage através da borda (wrap)', () => {
   assert.ok(dx(s) < 0.04);
 });
 
+test('step: ponteiro puxa quem está no raio, empurra com sinal −1, ignora quem está fora', () => {
+  // partículas longe uma da outra (sem força entre elas); ponteiro em x = 0.5
+  const s = mk([[0.45, 0.2], [0.45, 0.8], [0.02, 0.5]]);
+  step(s, { ...P, pointer: { x: 0.5, y: 0.2, sinal: 1, raio: 0.1 } });
+  assert.ok(s.vel[0] > 0, 'puxa para +x');
+  assert.equal(s.vel[2], 0, 'fora do raio');
+  const e = mk([[0.45, 0.2]]);
+  step(e, { ...P, pointer: { x: 0.5, y: 0.2, sinal: -1, raio: 0.1 } });
+  assert.ok(e.vel[0] < 0, 'empurra para −x');
+  const w = mk([[0.02, 0.5]]); // através da borda: ponteiro em 0.97 fica a 0.05
+  step(w, { ...P, pointer: { x: 0.97, y: 0.5, sinal: 1, raio: 0.1 } });
+  assert.ok(w.vel[0] < 0, 'puxa pelo wrap');
+});
+
 test('step: 3D mantém posições em [0,1) e finitas', () => {
   const s = createState(500, 4, 3);
   const p = { ...P, colors: 4, matrix: new Float32Array(16).fill(0.5) };

@@ -17,16 +17,19 @@ export type Params = {
   trail: number
   glow: boolean
   matrix: Float32Array
+  empurrar: boolean // 3D: arrastar puxa/empurra em vez de girar (toque não tem Shift)
+  pointer: { x: number; y: number; z: number; sinal: number; raio: number } | null
 }
 export type PresetNome = keyof typeof PRESETS
 export const NOMES_PRESETS = Object.keys(PRESETS) as PresetNome[]
 
 export const dims: 2 | 3 = new URLSearchParams(location.search).has('3d') ? 3 : 2
+const RAIO_PONTEIRO = dims === 3 ? 0.18 : 0.1
 
 function paramsIniciais(): Params {
   const p: Params = {
     count: 5000, colors: 6, rMax: dims === 3 ? 0.1 : 0.05, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
-    paused: false, subtract: false, trail: 0, glow: true, matrix: randomMatrix(6),
+    paused: false, subtract: false, trail: 0, glow: true, matrix: randomMatrix(6), empurrar: false, pointer: null,
   }
   // link compartilhado (#/sim?c=… ou o antigo #c=…) tem prioridade sobre a matriz aleatória
   return Object.assign(p, decode(location.hash) ?? {})
@@ -65,8 +68,45 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
+
+    // puxar/empurrar: 2D sempre; 3D com Shift ou com o modo "Empurrar" (toque).
+    // Botão esquerdo puxa, direito empurra; "Toque inverte" troca os dois.
+    const cv = canvas.current!
+    let ativo = -1, sinal = 1
+    const mover = (e: PointerEvent) => {
+      const w = renderer.paraMundo(e.clientX, e.clientY) // x,y,z no toro; vx,vy onde desenhar o indicador
+      p.pointer = { x: w.x, y: w.y, z: w.z, sinal, raio: RAIO_PONTEIRO }
+      renderer.interagir({ ...w, sinal, raio: RAIO_PONTEIRO })
+    }
+    const descer = (e: PointerEvent) => {
+      if (ativo !== -1 || (dims === 3 && !e.shiftKey && !p.empurrar)) return
+      ativo = e.pointerId
+      sinal = (e.button === 2 ? -1 : 1) * (p.subtract ? -1 : 1)
+      cv.setPointerCapture(e.pointerId)
+      mover(e)
+    }
+    const arrastar = (e: PointerEvent) => { if (e.pointerId === ativo) mover(e) }
+    const subir = (e: PointerEvent) => {
+      if (e.pointerId !== ativo) return
+      ativo = -1
+      p.pointer = null
+      renderer.interagir(null)
+    }
+    const semMenu = (e: Event) => e.preventDefault()
+    // captura: roda antes do pointerdown do OrbitControls, que então vê controls.enabled = false
+    cv.addEventListener('pointerdown', descer, { capture: true })
+    cv.addEventListener('pointermove', arrastar)
+    cv.addEventListener('pointerup', subir)
+    cv.addEventListener('pointercancel', subir)
+    cv.addEventListener('contextmenu', semMenu)
     return () => {
       cancelAnimationFrame(raf)
+      cv.removeEventListener('pointerdown', descer, { capture: true })
+      cv.removeEventListener('pointermove', arrastar)
+      cv.removeEventListener('pointerup', subir)
+      cv.removeEventListener('pointercancel', subir)
+      cv.removeEventListener('contextmenu', semMenu)
+      p.pointer = null
       renderer.dispose()
     }
   }, [canvas, fpsEl])

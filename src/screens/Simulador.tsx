@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Camera, ChevronDown, Link2, Move3d, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Shuffle, StepForward } from 'lucide-react'
+import { Camera, ChevronDown, Hand, Link2, Move3d, Rotate3d, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Shuffle, StepForward } from 'lucide-react'
 import { num, tr } from '../i18n'
 import { Fiacao } from '../components/Fiacao'
 import { QuadroForcas } from '../components/QuadroForcas'
@@ -162,13 +162,30 @@ export function Simulador() {
       >
         {recolhido ? <PanelRightOpen className="ico" aria-hidden="true" /> : <PanelRightClose className="ico" aria-hidden="true" />}
       </button>
-      {dims === 3 && (
+      {dims === 3 ? (
         <div className="sim-camera">
-          <span>{tr('Arraste para girar · role para aproximar', 'Drag to rotate · scroll to zoom')}</span>
+          <span>
+            {p.empurrar
+              ? tr('Arraste para puxar · botão direito empurra', 'Drag to pull · right button pushes')
+              : tr('Arraste para girar · Shift+arrastar puxa · role para aproximar', 'Drag to rotate · Shift+drag pulls · scroll to zoom')}
+          </span>
+          <button
+            type="button"
+            className="btn btn-fantasma"
+            aria-pressed={p.empurrar}
+            onClick={() => acoes.definir('empurrar', !p.empurrar)}
+          >
+            {p.empurrar ? <Hand className="ico" aria-hidden="true" /> : <Rotate3d className="ico" aria-hidden="true" />}
+            <span>{p.empurrar ? tr('Empurrar', 'Push') : tr('Girar', 'Rotate')}</span>
+          </button>
           <button type="button" className="btn btn-fantasma" onClick={() => acoes.resetarCamera()}>
             <Move3d className="ico" aria-hidden="true" />
             <span>{tr('Câmera', 'Camera')}</span>
           </button>
+        </div>
+      ) : (
+        <div className="sim-camera">
+          <span>{tr('Arraste para puxar · botão direito empurra', 'Drag to pull · right button pushes')}</span>
         </div>
       )}
       <div className={`aviso${aviso ? ' on' : ''}`} role="status" aria-live="polite">
@@ -215,8 +232,8 @@ export function Simulador() {
           <Secao chave="regras" titulo={tr('Regras', 'Rules')}>
             <p className="sim-dica">
               {tr(
-                'Linha: cor que reage. Coluna: cor que influencia. Clique soma 0,2 (subtrai, se "Toque diminui" estiver ligado). Botão direito subtrai 0,2.',
-                'Row: color that reacts. Column: color that influences. Click adds 0.2 (subtracts if "Tap decreases" is on). Right click subtracts 0.2.',
+                'Linha: cor que reage. Coluna: cor que influencia. Clique soma 0,2 (subtrai, se "Toque inverte" estiver ligado). Botão direito subtrai 0,2.',
+                'Row: color that reacts. Column: color that influences. Click adds 0.2 (subtracts if "Tap inverts" is on). Right click subtracts 0.2.',
               )}
             </p>
             <Fiacao
@@ -309,8 +326,8 @@ export function Simulador() {
                 onClick={() => acoes.definir('subtract', !p.subtract)}
               >
                 <span>
-                  {tr('Toque diminui', 'Tap decreases')}
-                  <small>{tr('O clique na regra subtrai 0,2', 'Clicking a rule subtracts 0.2')}</small>
+                  {tr('Toque inverte', 'Tap inverts')}
+                  <small>{tr('O clique na regra subtrai 0,2 e o toque na tela empurra', 'Clicking a rule subtracts 0.2 and touching the screen pushes')}</small>
                 </span>
                 <span className="trilho" aria-hidden="true" />
               </button>
@@ -354,6 +371,20 @@ export function Simulador() {
                 {tr('Sortear regras', 'Shuffle rules')}
                 <span className="sim-teclas">
                   <kbd>M</kbd>
+                </span>
+              </li>
+              <li>
+                {tr('Puxar partículas', 'Pull particles')}
+                <span className="sim-teclas">
+                  {dims === 3 && <kbd>Shift</kbd>}
+                  <kbd>{tr('arrastar', 'drag')}</kbd>
+                </span>
+              </li>
+              <li>
+                {tr('Empurrar partículas', 'Push particles')}
+                <span className="sim-teclas">
+                  {dims === 3 && <kbd>Shift</kbd>}
+                  <kbd>{tr('botão direito', 'right button')}</kbd>
                 </span>
               </li>
               <li>

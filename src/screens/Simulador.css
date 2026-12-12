@@ -1,6 +1,6 @@
 /* Tela do simulador: canvas cobre a tela; painel translúcido à direita, abaixo da nav (mock E1 #sim). */
 .sim { position: fixed; inset: 0; height: 100vh; height: 100dvh; overflow: hidden; background: var(--bg); }
-.sim-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sim-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
 .sim-contador { position: absolute; left: 16px; bottom: 16px; margin: 0; font-size: 13px; color: var(--muted);
   font-variant-numeric: tabular-nums; pointer-events: none; }

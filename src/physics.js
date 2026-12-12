@@ -1,4 +1,6 @@
 export const BETA = 0.3;
+// força do ponteiro (mouse/toque) relativa à força entre partículas; ajustada a olho
+export const PUXAO = 4;
 
 export function force(r, a) {
   if (r < BETA) return r / BETA - 1;
@@ -97,6 +99,24 @@ export function step(state, params) {
     vel[b] = vel[b] * friction + fx * k;
     vel[b + 1] = vel[b + 1] * friction + fy * k;
     if (dims === 3) vel[b + 2] = vel[b + 2] * friction + fz * k;
+  }
+
+  // mouse/toque/controle VR: puxa (sinal +1) ou empurra (−1) quem está dentro do raio, mais forte no centro
+  const ptr = params.pointer;
+  if (ptr) {
+    const kp = ptr.sinal * forceFactor * dt * ptr.raio * PUXAO, R = ptr.raio, P = [ptr.x, ptr.y, ptr.z ?? 0];
+    for (let i = 0; i < count; i++) {
+      const b = i * dims;
+      let d2 = 0;
+      const dd = [0, 0, 0];
+      for (let d = 0; d < dims; d++) {
+        let v = P[d] - pos[b + d]; if (v > 0.5) v -= 1; else if (v < -0.5) v += 1;
+        dd[d] = v; d2 += v * v;
+      }
+      if (d2 === 0 || d2 >= R * R) continue;
+      const dist = Math.sqrt(d2), f = (kp * (1 - dist / R)) / dist;
+      for (let d = 0; d < dims; d++) vel[b + d] += dd[d] * f;
+    }
   }
 
   // posições só depois de todas as forças: todo mundo usou as posições antigas
