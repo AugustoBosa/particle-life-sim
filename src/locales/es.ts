@@ -251,7 +251,7 @@ const catalogo: Record<string, string> = {
   "What else you can do": "Qué más puedes hacer",
   "Why does it move?": "¿Por qué se mueve?",
   "The magnifier shows one particle up close. Each neighbor inside the circle pulls or pushes a little. The white arrow is the sum of everything: that is where the particle accelerates.": "La lupa muestra una partícula de cerca. Cada vecina dentro del círculo atrae o empuja un poco. La flecha blanca es la suma de todo: hacia allí acelera la partícula.",
-  "Click another particle, or choose Area and drag to mark a group. Pause or slow down to see it better.": "Haz clic en otra partícula, o elige Área y arrastra para marcar un grupo. Pausa o reduce la velocidad para verlo mejor.",
+  "Click another particle, or choose Area and drag to mark a group. Pause to see it better.": "Haz clic en otra partícula, o elige Área y arrastra para marcar un grupo. Pausa para verlo mejor.",
   "Pick another": "Elegir otra",
   "Simulation to inspect": "Simulación para inspeccionar",
 }

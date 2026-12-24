@@ -36,7 +36,6 @@ export function createSim(canvas, opts = {}) {
   function draw() {
     const w = canvas.width, h = canvas.height, S = Math.max(w, h), ox = (w - S) / 2, oy = (h - S) / 2;
     const dot = o.tamanhoReal ? (diametro(params.rMax, params.count, 2) * S) / 2 : o.dot * (devicePixelRatio || 1);
-    const atraso = params.dt * (1 - params.fracao); // câmera lenta: posição entre dois passos
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1 - o.trail;
     ctx.fillStyle = FUNDO;
@@ -48,7 +47,7 @@ export function createSim(canvas, opts = {}) {
       ctx.beginPath();
       for (let i = 0; i < state.count; i++) {
         if (state.color[i] !== c) continue;
-        const x = ox + (state.pos[i * 2] - state.vel[i * 2] * atraso) * S, y = oy + (state.pos[i * 2 + 1] - state.vel[i * 2 + 1] * atraso) * S;
+        const x = ox + state.pos[i * 2] * S, y = oy + state.pos[i * 2 + 1] * S;
         ctx.moveTo(x + dot, y);
         ctx.arc(x, y, dot, 0, 6.2832);
       }
@@ -99,11 +98,10 @@ export function createSim(canvas, opts = {}) {
     const ms = now - last;
     last = now;
     if (visible) {
-      const { passos, fracao } = ritmo.quadro(ms, params.velocidade, params.paused);
-      params.fracao = fracao;
+      const { passos } = ritmo.quadro(ms, 1, params.paused);
       for (let k = 0; k < passos; k++) step(state, params);
       params.passos += passos;
-      if (!params.paused) ritmo.feito(passos, params.velocidade);
+      if (!params.paused) ritmo.feito(passos, 1);
       const cores = paleta(params.colors);
       if (!params.paused || drawn !== cores) { draw(); drawn = cores; }
       sim.aoQuadro?.();

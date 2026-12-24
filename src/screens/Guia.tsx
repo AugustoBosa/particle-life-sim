@@ -7,7 +7,6 @@ import { MiniSim, type Sim2D } from '../components/MiniSim'
 import { MiniLab, RAIO_AREA } from '../components/MiniLab'
 import { Inspecao } from '../components/Inspecao'
 import { BotaoPausa } from '../components/BotaoPausa'
-import { Velocidade } from '../components/Velocidade'
 import { criarInspecao } from '../inspecao'
 import { menosMovimento } from '../movimento.js'
 import { MAX_CORES } from '../physics.js'
@@ -24,8 +23,7 @@ const M_PADROES = [PRESETS.aglomerados(4), PRESETS.cobras(4), PRESETS.orbitas(4)
 
 export function Guia() {
   const [pausado, setPausado] = useState(menosMovimento)
-  const [velocidade, setVelocidade] = useState(1)
-  const vivo = { paused: pausado, velocidade } // vale para todas as simulações da página
+  const vivo = { paused: pausado } // vale para todas as simulações da página
   const [empurra, setEmpurra] = useState(false)
   const [colisao, setColisao] = useState(false)
   const [padrao, setPadrao] = useState(0)
@@ -69,7 +67,6 @@ export function Guia() {
 
       <div className="guia-barra" role="group" aria-label={tr('Controles das simulações desta página', 'Controls for the simulations on this page')}>
         <BotaoPausa pausado={pausado} aoMudar={setPausado} />
-        <Velocidade valor={velocidade} aoMudar={setVelocidade} />
       </div>
 
       <article className="guia-bloco">
@@ -284,7 +281,7 @@ export function Guia() {
 }
 
 // Modo Inspecionar numa mini-simulação; já abre com uma partícula selecionada.
-function BlocoInspecionar({ vivo }: { vivo: { paused: boolean; velocidade: number } }) {
+function BlocoInspecionar({ vivo }: { vivo: { paused: boolean } }) {
   const mapa = useRef<HTMLCanvasElement>(null)
   const sim = useRef<Sim2D | null>(null)
   const [insp] = useState(() => Object.assign(criarInspecao(2, false), { ativo: true }))
@@ -306,7 +303,7 @@ function BlocoInspecionar({ vivo }: { vivo: { paused: boolean; velocidade: numbe
           )}
         </p>
         <p className="guia-nota">
-          {tr('Clique em outra partícula, ou escolha Área e arraste para marcar um grupo. Pause ou diminua a velocidade para ver melhor.', 'Click another particle, or choose Area and drag to mark a group. Pause or slow down to see it better.')}
+          {tr('Clique em outra partícula, ou escolha Área e arraste para marcar um grupo. Pause para ver melhor.', 'Click another particle, or choose Area and drag to mark a group. Pause to see it better.')}
         </p>
         <div className="guia-seletor">
           <button type="button" className="btn btn-fantasma" onClick={sortear}>

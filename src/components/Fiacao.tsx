@@ -70,7 +70,7 @@ export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, anima
   return (
     <svg
       className={`fiacao${foco !== null ? ' com-foco' : ''} ${className}`}
-      viewBox="-70 -50 780 740"
+      viewBox={`-70 ${n === 3 ? -110 : -50} 780 740`} /* o triângulo ocupa mais a metade de cima */
       role="group"
       aria-label={tr('Diagrama das regras entre as cores', 'Diagram of the rules between colors')}
       onPointerLeave={sair}

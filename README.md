@@ -24,7 +24,7 @@ Works on desktop and mobile, in Portuguese, English, Spanish, French, German and
 - **Editable rules:** through the wiring diagram or the force table (values from −1 to 1). Click adds 0.2, right click subtracts. On mobile, "Tap inverts" flips the sign.
 - **Inspect forces:** select a particle or an area and see, on the map and in a magnifier, the force from each neighbor, the sums (by color, rules, repulsion, friction, mouse, collision) and the net force. Each layer turns on and off. The area can stay fixed on the map or follow the particles.
 - **Collision (optional):** with the switch on, particles do not overlap.
-- **Speed:** from 0.25x to 10x, in the simulator and in the guide. It changes how many steps run per second, not the result. If the computer cannot reach the chosen speed, the counter shows the real one.
+- **Speed:** from 0.25x to 10x, in the simulator. It changes how many steps run per second, not the result. If the computer cannot reach the chosen speed, the counter shows the real one.
 - **Pause** on all three screens.
 - **Settings:** particles, colors (2 to 14), radius, friction, force, trail, collision and glow.
 - **Sharing:** "Copy link" stores the rules and settings in the URL. "Save image" downloads a PNG.
