@@ -1,4 +1,4 @@
-import { CORES, FUNDO, ACENTO, ATRAI, REPELE } from './cores'
+import { daltonico, paleta, FUNDO, ACENTO, ATRAI, REPELE } from './cores'
 import { analisar, modulo } from './vetores.js'
 import type { Params } from './useSimulador'
 
@@ -20,6 +20,7 @@ export type Camera = {
   escala(p: number[]): number
   escolher(x: number, y: number, pos: Float32Array, passo: number): number
   travar(sim: boolean): void
+  aproximar(f: number): void
 }
 export type Fonte = {
   cam: Camera
@@ -27,15 +28,18 @@ export type Fonte = {
   posicoes(): Promise<{ pos: Float32Array; passo: number }>
 }
 
-export const COR_VETOR = {
-  resultante: '#FFFFFF', perto: REPELE, regras: ACENTO, atrito: '#8B949E', ponteiro: '#22D3EE', contato: '#FB923C', velocidade: '#60A5FA',
-}
+export const corVetor = () => ({
+  resultante: '#FFFFFF', perto: REPELE,
+  ...(daltonico
+    ? { regras: '#8804F4', atrito: '#7C8965', ponteiro: '#39697C', contato: '#AA5400', velocidade: '#A9C595' }
+    : { regras: ACENTO, atrito: '#8B949E', ponteiro: '#22D3EE', contato: '#FB923C', velocidade: '#60A5FA' }),
+})
 const PADRAO = {
   resultante: true, vizinhas: true, vizinhasArea: false, media: true, alcance: true, ligacoes: false, porCor: false, perto: false, regras: false,
   atrito: false, ponteiro: false, contato: false, velocidade: false, mapa: true, lupa: true,
 }
 export type Camada = keyof typeof PADRAO
-export type Leitura = { estado: 'vazio' | 'cheia' | 'ok'; alvos: number; vizinhas: number; resultante: number }
+export type Leitura = { estado: 'vazio' | 'cheia' | 'ok'; alvos: number; vizinhas: number; resultante: number; vez: number }
 
 const CHAVE = 'particle-life.inspecao'
 function camadasSalvas(): Record<Camada, boolean> {
@@ -107,7 +111,7 @@ export function criarInspecao(dims: 2 | 3) {
         insp.aoLer?.({
           estado: cheia ? 'cheia' : insp.temSelecao ? 'ok' : 'vazio', alvos: n,
           vizinhas: n ? Math.round(analise!.alvos.reduce((s, a) => s + a.vizinhas.length, 0) / n) : 0,
-          resultante: analise ? modulo(analise.media) : 0,
+          resultante: analise ? modulo(analise.media) : 0, vez: versao,
         })
       }
     },
@@ -196,12 +200,12 @@ export function criarInspecao(dims: 2 | 3) {
       }
       if (comVizinhas()) for (const v of t.vizinhas) vetor(x, y, v.f, escalas.vizinha, v.atrai ? ATRAI : REPELE, grossa * 0.5)
       ctx.globalAlpha = 1
-      if (camadas.porCor) t.porCor.forEach((v, c) => vetor(x, y, v, escalas.forca, CORES[c], grossa * 0.8))
+      if (camadas.porCor) t.porCor.forEach((v, c) => vetor(x, y, v, escalas.forca, paleta(t.porCor.length)[c], grossa * 0.8))
       for (const k of ['perto', 'regras', 'atrito', 'ponteiro', 'contato'] as const)
-        if (camadas[k]) vetor(x, y, t[k], escalas.forca, COR_VETOR[k], grossa * 0.8)
+        if (camadas[k]) vetor(x, y, t[k], escalas.forca, corVetor()[k], grossa * 0.8)
       if (camadas.velocidade) {
         ctx.setLineDash([4, 3])
-        vetor(x, y, t.vel, escalas.velocidade, COR_VETOR.velocidade, grossa * 0.8)
+        vetor(x, y, t.vel, escalas.velocidade, corVetor().velocidade, grossa * 0.8)
         ctx.setLineDash([])
       }
     })
@@ -209,14 +213,14 @@ export function criarInspecao(dims: 2 | 3) {
     a.alvos.forEach((t, i) => {
       const o = onde[i]
       if (!o) return
-      ctx.fillStyle = CORES[t.cor]
+      ctx.fillStyle = paleta(t.porCor.length)[t.cor]
       ctx.strokeStyle = '#FFFFFF'
       ctx.lineWidth = 1.5
       ctx.beginPath()
       ctx.arc(o[0], o[1], grossa + 1.5, 0, 6.2832)
       ctx.fill()
       ctx.stroke()
-      if (camadas.resultante) vetor(o[0], o[1], t.resultante, escalas.forca, COR_VETOR.resultante, a.alvos.length > 1 ? grossa * 0.8 : grossa * 1.4)
+      if (camadas.resultante) vetor(o[0], o[1], t.resultante, escalas.forca, corVetor().resultante, a.alvos.length > 1 ? grossa * 0.8 : grossa * 1.4)
     })
     if (insp.tipo === 'area' && camadas.media && a.alvos.length) {
       const o = px(a.centro)
@@ -278,12 +282,13 @@ export function criarInspecao(dims: 2 | 3) {
       const x = min(p[i] - centro[0]), y = min(p[i + 1] - centro[1]), z = min(p[i + 2] - centro[2])
       return [w / 2 + (x * dir[0] + y * dir[1] + z * dir[2]) * k, h / 2 - (x * cima[0] + y * cima[1] + z * cima[2]) * k]
     }
+    const cores = paleta(alvos[0].porCor.length)
     ctx.globalAlpha = 0.75
     for (let i = 0; i < c.n; i++) {
       if (dims === 3 && Math.abs(min(c.pos[i * 3 + 2] - centro[2])) > meio) continue
       const [x, y] = px(c.pos, i * 3)
       if (x < -4 || y < -4 || x > w + 4 || y > h + 4) continue
-      ctx.fillStyle = CORES[c.cor[i]]
+      ctx.fillStyle = cores[c.cor[i]]
       ctx.beginPath()
       ctx.arc(x, y, 2.5, 0, 6.2832)
       ctx.fill()

@@ -1,6 +1,13 @@
 /* Tela do simulador: canvas cobre a tela; painel translúcido à direita, abaixo da nav (mock E1 #sim). */
 .sim { position: fixed; inset: 0; height: 100vh; height: 100dvh; overflow: hidden; background: var(--bg); }
 .sim-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+/* foco do teclado no mapa: contorno na borda e mira que as setas movem */
+.sim-canvas:focus { outline: none; }
+.sim-canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 0; }
+.sim-mira { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; display: none; pointer-events: none; border-radius: 50%;
+  border: 2px solid #FFFFFF; box-shadow: 0 0 0 2px var(--bg), inset 0 0 0 2px var(--bg); }
+.sim-mira::after { content: ''; position: absolute; inset: 0; margin: auto; width: 4px; height: 4px; border-radius: 50%; background: #FFFFFF; }
+.sim-canvas:focus-visible ~ .sim-mira { display: block; }
 /* vetores do modo Inspecionar, sobre a simulação */
 .sim-vetores { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
@@ -42,7 +49,7 @@
 
 .sim-ajuste { display: grid; gap: 4px; margin-bottom: 14px; }
 .sim-ajuste-topo { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
-.sim-ajuste output { color: var(--muted); font-size: 13px; }
+.sim-ajuste .num { color: var(--muted); font-size: 13px; }
 
 .sim-chaves { display: grid; gap: 6px; margin-top: 4px; }
 .sim-chaves .chave { padding-bottom: 6px; }
@@ -56,6 +63,9 @@
   .sim-painel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78vh; border-radius: 16px 16px 0 0; border-bottom: 0;
     transform: translateY(calc(100% - 56px)); transition: transform 0.25s ease; }
   .sim-painel.aberta { transform: none; }
+  /* gaveta fechada: os controles fora da tela saem também do teclado e do leitor de tela */
+  .sim-painel-corpo { transition: visibility 0.25s; }
+  .sim-painel:not(.aberta) .sim-painel-corpo { visibility: hidden; }
   .sim-painel.recolhido { transform: translateY(calc(100% - 56px)); opacity: 1; }
   .sim-recolher { display: none; }
   .sim-alca { display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; width: 100%; height: 56px; position: relative;

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
-import { ATRAI, CORES, REPELE } from '../cores'
+import { ATRAI, REPELE, paleta } from '../cores'
 import { num, tr } from '../i18n'
+import { menosMovimento } from '../movimento.js'
 import { BETA, force } from '../physics.js'
 import { fmt } from './Fiacao'
 import './ForcaDistancia.css'
@@ -29,8 +30,6 @@ const curvaPath = (a: number) => {
   }
   return d
 }
-
-const reduzido = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const casos = () => [
   {
@@ -63,7 +62,7 @@ export function ForcaDistancia() {
   const lista = casos()
   const [caso, setCaso] = useState(0)
   const [r, setR] = useState(0.6)
-  const [tocando, setTocando] = useState(() => !reduzido())
+  const [tocando, setTocando] = useState(() => !menosMovimento())
   const tRef = useRef(0) // ms acumulados no caso atual
 
   // roteiro: a distância oscila o tempo todo e o caso troca a cada DURACAO
@@ -109,10 +108,10 @@ export function ForcaDistancia() {
       <div className="fd-paineis">
         <figure className="fd-painel">
           <svg viewBox="0 0 400 260" className="fd-svg" role="img" aria-label={tr('Duas partículas a {d} raios uma da outra', 'Two particles {d} radii apart', { d: num(r, 2) })}>
-            <circle cx={cxE} cy={CY} r={P + 10} fill={CORES[c.k[0]]} className="fd-halo" />
-            <circle cx={cxD} cy={CY} r={P + 10} fill={CORES[c.k[1]]} className="fd-halo" />
-            <circle cx={cxE} cy={CY} r={P} fill={CORES[c.k[0]]} />
-            <circle cx={cxD} cy={CY} r={P} fill={CORES[c.k[1]]} />
+            <circle cx={cxE} cy={CY} r={P + 10} fill={paleta(8)[c.k[0]]} className="fd-halo" />
+            <circle cx={cxD} cy={CY} r={P + 10} fill={paleta(8)[c.k[1]]} className="fd-halo" />
+            <circle cx={cxE} cy={CY} r={P} fill={paleta(8)[c.k[0]]} />
+            <circle cx={cxD} cy={CY} r={P} fill={paleta(8)[c.k[1]]} />
             <path d={`M${cxE},48V64M${cxD},48V64M${cxE},56H${cxD}`} className="fd-regua" />
             <text x={(cxE + cxD) / 2} y={40} textAnchor="middle" className="fd-txt-forte">
               {tr('{d} × raio', '{d} × radius', { d: num(r, 2) })}
@@ -153,7 +152,7 @@ export function ForcaDistancia() {
         </figure>
       </div>
 
-      <div className="fd-legenda" aria-live="polite">
+      <div className="fd-legenda" aria-live={tocando ? 'off' : 'polite'}>
         <p className="fd-caso">
           <strong>{c.nome}</strong>
           <span className="fd-valor" style={{ color: a === 0 ? undefined : a > 0 ? ATRAI : REPELE }}>
@@ -161,7 +160,7 @@ export function ForcaDistancia() {
           </span>
         </p>
         <p className="fd-frase">{c.frase}</p>
-        <p className="fd-leitura">{tr('Força agora: {f}', 'Force now: {f}', { f: fmt(f) })}</p>
+        <p className="fd-leitura" aria-hidden="true">{tr('Força agora: {f}', 'Force now: {f}', { f: fmt(f) })}</p>
       </div>
 
       <div className="fd-controles">
@@ -185,13 +184,14 @@ export function ForcaDistancia() {
             max={RMAX}
             step={0.01}
             value={r}
+            aria-valuetext={`${tr('{d} × raio', '{d} × radius', { d: num(r, 2) })}, ${tr('Força agora: {f}', 'Force now: {f}', { f: fmt(f) })}`}
             style={{ '--p': `${(r / RMAX) * 100}%` } as CSSProperties}
             onChange={(e) => {
               setTocando(false)
               setR(+e.target.value)
             }}
           />
-          <output>{num(r, 2)}</output>
+          <output aria-hidden="true">{num(r, 2)}</output>
         </label>
       </div>
     </div>

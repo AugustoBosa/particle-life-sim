@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRESETS } from './presets.js';
+import { MAX_CORES } from './physics.js';
 
-test('todo preset gera matriz n×n dentro de [-1, 1] para 2 a 8 cores', () => {
+test('todo preset gera matriz n×n dentro de [-1, 1] para 2 a 14 cores', () => {
   for (const [name, f] of Object.entries(PRESETS)) {
-    for (let n = 2; n <= 8; n++) {
+    for (let n = 2; n <= MAX_CORES; n++) {
       const m = f(n);
       assert.equal(m.length, n * n, name);
       assert.ok(m.every((v) => v >= -1 && v <= 1), name);

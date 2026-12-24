@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { menosMovimento } from './movimento.js';
 
 const CAM_INICIAL = [1.7, 1.3, 2.6]; // visão 3/4: o volume lê como cubo
 const CENTRO = new THREE.Vector3(0.5, 0.5, 0.5);
@@ -17,8 +18,10 @@ export function createCamera(canvas, dims) {
     controls.enableDamping = true;
     controls.minDistance = 1.2;
     controls.maxDistance = 5;
-    controls.autoRotate = true; // gira devagar até o usuário pegar o cubo
+    controls.autoRotate = !menosMovimento(); // gira devagar até o usuário pegar o cubo
     controls.autoRotateSpeed = 0.8;
+    controls.keyRotateSpeed = 8; // Shift+setas: ~4° por toque
+    controls.listenToKeyEvents(canvas);
     controls.addEventListener('start', () => { controls.autoRotate = false; });
   }
   const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), alvo = new THREE.Vector3();
@@ -114,7 +117,11 @@ export function createCamera(canvas, dims) {
       if (!controls) return;
       camera.position.set(...CAM_INICIAL);
       controls.target.copy(CENTRO);
-      controls.autoRotate = true;
+      controls.autoRotate = !menosMovimento();
+    },
+    // teclado: f < 1 aproxima, f > 1 afasta (o controle limita a distância)
+    aproximar(f) {
+      controls?.object.position.sub(controls.target).multiplyScalar(f).add(controls.target);
     },
     dispose: () => controls?.dispose(),
   };

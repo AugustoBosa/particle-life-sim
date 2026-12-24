@@ -1,10 +1,9 @@
-import { createState, step } from '../physics.js';
+import { MAX_CORES, createState, step } from '../physics.js';
 
 // Verificação manual (dev): a física da GPU bate com physics.js?
 // No console, com o simulador aberto em `npm run dev` e WebGPU ativo:
 //   (await import('/src/gpu/checar.js')).checar()
-// Roda 3 passos nos dois lados a partir do mesmo estado (300 partículas, 3 cores, matriz fixa — o mesmo
-// cenário do oráculo de força bruta em physics.test.js) e devolve o maior erro de posição/velocidade.
+// Roda 3 passos nos dois lados a partir do mesmo estado (300 partículas, todas as cores, matriz fixa) e devolve o maior erro de posição/velocidade.
 export async function checar() {
   const { motor, params } = window.__sim;
   const pausado = params.paused;
@@ -12,15 +11,15 @@ export async function checar() {
   const dims = new URLSearchParams(location.search).has('3d') ? 3 : 2;
   const out = [];
   for (const [comPonteiro, colisao] of [[false, false], [true, false], [false, true], [true, true]]) {
-    const s = createState(300, 3, dims);
+    const s = createState(300, MAX_CORES, dims);
     for (let k = 0; k < s.vel.length; k++) s.vel[k] = (Math.random() - 0.5) * 0.01;
     const P = {
-      matrix: new Float32Array([0.5, -0.3, 0.8, -1, 0.2, 0.6, 0.1, -0.7, 1]), colors: 3, count: 300,
+      matrix: Float32Array.from({ length: MAX_CORES ** 2 }, (_, k) => Math.sin(k * 12.9898)), colors: MAX_CORES, count: 300,
       rMax: 0.1, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
       pointer: comPonteiro ? { x: 0.4, y: 0.5, z: 0.5, sinal: -1, raio: 0.2 } : null,
       colisao,
     };
-    motor.reset({ ...params, count: 300, colors: 3 }, s);
+    motor.reset({ ...params, count: 300, colors: MAX_CORES }, s);
     const ref = { ...s, pos: s.pos.slice(), vel: s.vel.slice() };
     for (let k = 0; k < 3; k++) { step(ref, P); motor.passo(P); }
     const g = await motor.ler();

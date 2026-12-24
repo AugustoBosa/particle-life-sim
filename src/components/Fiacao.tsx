@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { ATRAI, CORES, FRACA, FUNDO, REPELE, nomeCor } from '../cores'
+import { ATRAI, FRACA, FUNDO, REPELE, daltonico, nomeCor, paleta } from '../cores'
 import { num, tr } from '../i18n'
 import './Fiacao.css'
 
@@ -26,6 +26,9 @@ export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, anima
   const [foco, setFoco] = useState<number | null>(null)
   const R = n <= 3 ? 150 : 170
   const RN = n <= 3 ? 32 : 24
+  const cores = paleta(n)
+  const acende = animate && !daltonico // a animação usa o mesmo tracejado que, no modo daltônico, marca quem repele
+  const fino = Math.min(1, 8 / n) // muitas cores: fios mais finos para não virar um borrão
   const P = Array.from({ length: n }, (_, k) => {
     const a = -Math.PI / 2 + (2 * Math.PI * k) / n
     return { x: C + R * Math.cos(a), y: C + R * Math.sin(a), ux: Math.cos(a), uy: Math.sin(a) }
@@ -54,10 +57,10 @@ export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, anima
       if (v > 0.15) pos++
       else if (v < -0.15) neg++
     }
-    return tr('{cor}: atrai {a} e repele {r} das {n} cores.', '{cor}: attracts {a} and repels {r} of the {n} colors.', { cor: nomeCor(k), a: pos, r: neg, n })
+    return tr('{cor}: atrai {a} e repele {r} das {n} cores.', '{cor}: attracts {a} and repels {r} of the {n} colors.', { cor: nomeCor(k, n), a: pos, r: neg, n })
   }
   const infoFio = (i: number, j: number) =>
-    tr('{a} reage a {b}: {v}', '{a} reacts to {b}: {v}', { a: nomeCor(i), b: nomeCor(j), v: fmt(M[i * n + j]) })
+    tr('{a} reage a {b}: {v}', '{a} reacts to {b}: {v}', { a: nomeCor(i, n), b: nomeCor(j, n), v: fmt(M[i * n + j]) })
 
   const sair = () => {
     setFoco(null)
@@ -74,25 +77,26 @@ export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, anima
     >
       <g>
         {fios.map(({ i, j, v }, k) => {
-          const a = Math.abs(v), fraca = a < 0.15
+          const a = Math.abs(v), fraca = a < 0.15, tracejado = daltonico && !fraca && v < 0
           return (
             <path
               key={`${i}-${j}`}
               d={caminho(i, j)}
               pathLength={1}
               fill="none"
-              strokeLinecap="round"
-              className={`fio${animate ? ' acende' : ''}${foco !== null && (foco === i || foco === j) ? ' quente' : ''}`}
+              strokeLinecap={tracejado ? 'butt' : 'round'}
+              strokeDasharray={tracejado ? '0.05 0.03' : undefined}
+              className={`fio${acende ? ' acende' : ''}${foco !== null && (foco === i || foco === j) ? ' quente' : ''}`}
               stroke={fraca ? FRACA : v > 0 ? ATRAI : REPELE}
-              strokeWidth={fraca ? 1.5 : 2 + 9 * a}
+              strokeWidth={(fraca ? 1.5 : 2 + 9 * a) * fino}
               strokeOpacity={fraca ? 1 : 0.4 + 0.6 * a}
-              style={animate ? ({ '--d': `${(k * 0.012).toFixed(3)}s` } as CSSProperties) : undefined}
+              style={acende ? ({ '--d': `${(k * 0.012).toFixed(3)}s` } as CSSProperties) : undefined}
             />
           )
         })}
       </g>
       <g>
-        {fios.map(({ i, j }) => (
+        {labels && fios.map(({ i, j }) => (
           <path
             key={`h${i}-${j}`}
             d={caminho(i, j)}
@@ -135,7 +139,7 @@ export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, anima
               }}
               onBlur={sair}
             >
-              <circle cx={p.x} cy={p.y} r={RN} fill={CORES[k]} stroke={FUNDO} strokeWidth={3} style={{ '--c': CORES[k] } as CSSProperties} />
+              <circle cx={p.x} cy={p.y} r={RN} fill={cores[k]} stroke={FUNDO} strokeWidth={3} style={{ '--c': cores[k] } as CSSProperties} />
               {labels && (
                 <text
                   x={lx}
@@ -146,7 +150,7 @@ export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, anima
                   strokeLinejoin="round"
                   paintOrder="stroke"
                 >
-                  {nomeCor(k)}
+                  {nomeCor(k, n)}
                 </text>
               )}
             </g>

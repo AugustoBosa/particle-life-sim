@@ -21,7 +21,8 @@ test('share: aceita o formato novo #/sim?… e o antigo #…', () => {
 test('share: rejeita link inválido e limita valores fora da faixa', () => {
   assert.equal(decode(''), null);
   assert.equal(decode('#c=2&m=1_2_3'), null); // matriz com tamanho errado
-  assert.equal(decode('#c=9&m=' + Array(81).fill(0).join('_')), null); // cores fora de 2–8
+  assert.equal(decode('#c=15&m=' + Array(225).fill(0).join('_')), null); // cores fora de 2–14
+  assert.equal(decode('#c=14&m=' + Array(196).fill(-100).join('_')).colors, 14);
   assert.equal(decode('#c=2&m=0_x_0_0'), null);
   const out = decode('#c=2&r=5&m=500_0_0_0');
   assert.equal(out.rMax, 0.3);

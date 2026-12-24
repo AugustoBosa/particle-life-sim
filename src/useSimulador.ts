@@ -5,6 +5,7 @@ import { createGpuMotor, iniciarGpu } from './gpu/index.js'
 import { PRESETS } from './presets.js'
 import { encode, decode } from './share.js'
 import { clamp1 } from './cores'
+import { menosMovimento } from './movimento.js'
 import { capturarCpu } from './vetores.js'
 import { criarInspecao, type Fonte, type Vetor } from './inspecao'
 
@@ -69,7 +70,7 @@ function motorCpu(canvas: HTMLCanvasElement): Motor {
 function paramsIniciais(): Params {
   const p: Params = {
     count: 5000, colors: 6, rMax: dims === 3 ? 0.1 : 0.05, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
-    paused: false, subtract: false, trail: 0, glow: true, colisao: false, matrix: randomMatrix(6), empurrar: false, pointer: null,
+    paused: menosMovimento(), subtract: false, trail: 0, glow: true, colisao: false, matrix: randomMatrix(6), empurrar: false, pointer: null,
   }
   // link compartilhado (#/sim?c=… ou o antigo #c=…) tem prioridade sobre a matriz aleatória
   return Object.assign(p, decode(location.hash) ?? {})
@@ -78,13 +79,15 @@ function paramsIniciais(): Params {
 // Simulação principal (2D ou 3D) presa a um <canvas>; usa a GPU (WebGPU) quando há, senão a CPU.
 // `params` é mutável e lido a cada passo; toda ação chama `atualizar()` para a UI redesenhar.
 // `fpsEl`: elemento cujo texto mostra os frames/s (escrito direto, sem re-render a cada frame).
-export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?: RefObject<HTMLElement | null>) {
+// `mira`: elemento que marca o cursor do teclado sobre o canvas.
+export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl: RefObject<HTMLElement | null>, mira: RefObject<HTMLElement | null>) {
   const params = useRef<Params>(null as unknown as Params)
   if (!params.current) params.current = paramsIniciais()
   const motor = useRef<Motor | null>(null)
   const inspRef = useRef<ReturnType<typeof criarInspecao>>(null)
   if (!inspRef.current) inspRef.current = criarInspecao(dims)
   const insp = inspRef.current
+  const aoPuxar = useRef<(sinal: number) => void>(() => {}) // teclado: 1 puxa, −1 empurra, 0 parou
   const [gpu, setGpu] = useState<boolean | null>(null) // null: ainda decidindo
   const [versao, atualizar] = useReducer((n: number) => n + 1, 0)
 
@@ -108,7 +111,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
       }
       insp.quadro(motor.current!, p)
       if (now - desde >= 500) {
-        if (fpsEl?.current) fpsEl.current.textContent = String(Math.round((frames * 1000) / (now - desde)))
+        if (fpsEl.current) fpsEl.current.textContent = String(Math.round((frames * 1000) / (now - desde)))
         frames = 0
         desde = now
       }
@@ -130,7 +133,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
     // puxar/empurrar: 2D sempre; 3D com Shift ou com o modo "Empurrar" (toque).
     // Botão esquerdo puxa, direito empurra; "Toque inverte" troca os dois.
     let ativo = -1, sinal = 1
-    const mover = (e: PointerEvent) => {
+    const mover = (e: { clientX: number; clientY: number }) => {
       const w = motor.current!.paraMundo(e.clientX, e.clientY) // x,y,z no toro; vx,vy onde desenhar o indicador
       p.pointer = { x: w.x, y: w.y, z: w.z, sinal, raio: RAIO_PONTEIRO }
       motor.current!.interagir({ ...w, sinal, raio: RAIO_PONTEIRO })
@@ -185,12 +188,94 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
     }
     const subir = (e: PointerEvent) => {
       inspSubir(e)
-      if (e.pointerId !== ativo) return
+      if (e.pointerId === ativo) soltar()
+    }
+    const soltar = () => {
       ativo = -1
       p.pointer = null
       motor.current?.interagir(null)
     }
     const semMenu = (e: Event) => e.preventDefault()
+
+    // Teclado, com o foco no mapa: setas movem a mira, Enter puxa (Shift+Enter empurra) ou, no modo Inspecionar, seleciona.
+    // 3D: Shift+setas giram a câmera (OrbitControls), + e − aproximam.
+    const TECLADO = -2 // valor de `ativo` enquanto o teclado puxa
+    const alvo = { clientX: -1, clientY: 0 }
+    let area: { centro: Vetor; raio: number } | null = null
+    const apontar = (dx: number, dy: number) => {
+      alvo.clientX = Math.max(0, Math.min(cv.clientWidth, alvo.clientX + dx))
+      alvo.clientY = Math.max(0, Math.min(cv.clientHeight, alvo.clientY + dy))
+      if (mira.current) mira.current.style.transform = `translate(${alvo.clientX}px, ${alvo.clientY}px)`
+      if (ativo === TECLADO) mover(alvo)
+    }
+    const focar = () => {
+      if (alvo.clientX >= 0) return apontar(0, 0)
+      // começa no meio da parte livre do mapa, à esquerda do painel
+      const r = document.querySelector('.sim-painel')?.getBoundingClientRect(), w = cv.clientWidth
+      apontar((r && r.left > w / 2 ? r.left : w) / 2 + 1, cv.clientHeight / 2)
+    }
+    const pararTeclado = () => {
+      if (ativo !== TECLADO) return
+      soltar()
+      aoPuxar.current(0)
+    }
+    const confirmar = async (empurra: boolean) => {
+      if (!insp.ativo) {
+        const novo = (empurra ? -1 : 1) * (p.subtract ? -1 : 1)
+        if (ativo === TECLADO && sinal === novo) return pararTeclado()
+        if (ativo >= 0) return // o mouse já está puxando
+        ativo = TECLADO
+        sinal = novo
+        mover(alvo)
+        return aoPuxar.current(sinal)
+      }
+      const w = motor.current!.paraMundo(alvo.clientX, alvo.clientY)
+      const achado = dims === 3 || insp.tipo === 'particula' ? await achar(alvo.clientX, alvo.clientY) : null
+      if (!insp.ativo) return
+      if (insp.tipo === 'particula') {
+        if (achado) insp.selecionar(achado.id)
+      } else if (dims === 2 || achado) {
+        area = { centro: achado?.pos ?? [w.x, w.y, 0], raio: area?.raio ?? 0.1 }
+        insp.selecionarArea(area.centro, area.raio)
+      }
+    }
+    const teclar = (e: KeyboardEvent) => {
+      if (!motor.current || e.ctrlKey || e.metaKey || e.altKey) return
+      const seta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
+      const zoom = { '+': 1, '=': 1, '-': -1, '−': -1 }[e.key]
+      if (seta) {
+        e.preventDefault()
+        if (dims === 3 && e.shiftKey) {
+          if (ativo === -1) {
+            motor.current.cam.travar(true) // para o giro automático
+            motor.current.cam.travar(false)
+          }
+          return
+        }
+        e.stopImmediatePropagation() // sem Shift, o OrbitControls moveria o centro da câmera
+        const passo = e.shiftKey ? 4 : 20
+        apontar(seta[0] * passo, seta[1] * passo)
+      } else if (e.key === 'Enter') {
+        e.preventDefault()
+        if (!e.repeat) confirmar(e.shiftKey)
+      } else if (e.key === 'Escape' && ativo === TECLADO) {
+        e.stopPropagation() // só para de puxar; não sai do modo Inspecionar
+        pararTeclado()
+      } else if (zoom && insp.ativo && insp.tipo === 'area') {
+        if (!area || !insp.temSelecao) return
+        area.raio = Math.max(0.01, Math.min(0.5, area.raio + zoom * 0.01))
+        insp.selecionarArea(area.centro, area.raio)
+      } else if (zoom) motor.current.cam.aproximar(zoom > 0 ? 0.9 : 1.1)
+    }
+    // clicar no mapa não põe o foco do teclado nele: as setas do teclado seguem como atalho de Passo
+    const semFoco = (e: MouseEvent) => {
+      e.preventDefault()
+      if (document.activeElement !== cv) (document.activeElement as HTMLElement | null)?.blur()
+    }
+    cv.addEventListener('mousedown', semFoco)
+    cv.addEventListener('focus', focar)
+    cv.addEventListener('blur', pararTeclado)
+    cv.addEventListener('keydown', teclar)
     // captura: roda antes do pointerdown do OrbitControls, que então vê controls.enabled = false
     cv.addEventListener('pointerdown', descer, { capture: true })
     cv.addEventListener('pointermove', arrastar)
@@ -200,6 +285,10 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
     return () => {
       cancelado = true
       cancelAnimationFrame(raf)
+      cv.removeEventListener('mousedown', semFoco)
+      cv.removeEventListener('focus', focar)
+      cv.removeEventListener('blur', pararTeclado)
+      cv.removeEventListener('keydown', teclar)
       cv.removeEventListener('pointerdown', descer, { capture: true })
       cv.removeEventListener('pointermove', arrastar)
       cv.removeEventListener('pointerup', subir)
@@ -209,7 +298,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
       motor.current?.dispose()
       motor.current = null
     }
-  }, [canvas, fpsEl, insp])
+  }, [canvas, fpsEl, mira, insp])
 
   const p = params.current
   const acoes = {
@@ -285,5 +374,5 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
     },
   }
 
-  return { params: p, acoes, versao, gpu, insp }
+  return { params: p, acoes, versao, gpu, insp, aoPuxar }
 }

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Maximize2, X } from 'lucide-react'
-import { ATRAI, CORES, REPELE, nomeCor } from '../cores'
+import { ATRAI, REPELE, daltonico, legendaRegras, nomeCor, paleta } from '../cores'
 import { num, tr } from '../i18n'
 import { fmt } from './Fiacao'
 import './QuadroForcas.css'
@@ -20,12 +20,15 @@ export const fundo = (v: number) => {
   const pct = Math.round(Math.max(Math.abs(v), 0.12) * 100)
   return `color-mix(in srgb, ${v > 0 ? ATRAI : REPELE} ${pct}%, transparent)`
 }
+// modo daltônico: a regra não depende só da cor
+const sinal = (v: number) => (daltonico && Math.abs(v) >= 0.005 ? <span aria-hidden="true">{v > 0 ? '+' : '−'}</span> : null)
+const classe = (v: number) => `quadro-celula${forte(v) ? ' forte' : ''}`
 const forte = (v: number) => Math.abs(v) >= 0.6
-const rotulo = (i: number, j: number, v: number) =>
-  tr('{a} reage a {b}: {v}', '{a} reacts to {b}: {v}', { a: nomeCor(i), b: nomeCor(j), v: fmt(v) })
+export const rotulo = (i: number, j: number, v: number, n: number) =>
+  tr('{a} reage a {b}: {v}', '{a} reacts to {b}: {v}', { a: nomeCor(i, n), b: nomeCor(j, n), v: fmt(v) })
 
-function Bolinha({ cor }: { cor: number }) {
-  return <span className="quadro-bolinha" style={{ background: CORES[cor] }} aria-hidden="true" />
+function Bolinha({ cor, n, topo }: { cor: number; n: number; topo?: boolean }) {
+  return <span className={topo ? 'quadro-bolinha topo' : 'quadro-bolinha'} style={{ background: paleta(n)[cor] }} aria-hidden="true" />
 }
 
 // Sem onEdit: só leitura, para explicar (a mesma regra da fiação, em tabela).
@@ -50,21 +53,21 @@ export function MiniTabela({
       >
         <span />
         {idx.map((j) => (
-          <Bolinha key={`c${j}`} cor={j} />
+          <Bolinha key={`c${j}`} cor={j} n={n} />
         ))}
         {idx.map((i) => (
           <Fragment key={`l${i}`}>
-            <Bolinha cor={i} />
+            <Bolinha cor={i} n={n} />
             {idx.map((j) => {
               const v = M[i * n + j]
-              if (!onEdit) return <span key={j} className="quadro-celula quadro-celula-ro" style={{ background: fundo(v) }} />
+              if (!onEdit) return <span key={j} className={`${classe(v)} quadro-celula-ro`} style={{ background: fundo(v) }}>{sinal(v)}</span>
               return (
                 <button
                   key={j}
                   type="button"
-                  className="quadro-celula"
+                  className={classe(v)}
                   style={{ background: fundo(v) }}
-                  aria-label={rotulo(i, j, v)}
+                  aria-label={rotulo(i, j, v, n)}
                   onClick={() => onEdit(i, j, 0.2)}
                   onContextMenu={(e) => {
                     e.preventDefault()
@@ -76,7 +79,9 @@ export function MiniTabela({
                       onEdit(i, j, -0.2)
                     }
                   }}
-                />
+                >
+                  {sinal(v)}
+                </button>
               )
             })}
           </Fragment>
@@ -105,20 +110,20 @@ export function QuadroForcas({ matrix: M, colors: n, subtract, onEdit, onFix }: 
       <div className="quadro-grade" style={cabecalho} role="group" aria-label={tr('Tabela de regras', 'Rules table')}>
         <span />
         {colunas.map((j) => (
-          <Bolinha key={`c${j}`} cor={j} />
+          <Bolinha key={`c${j}`} cor={j} n={n} />
         ))}
         {colunas.map((i) => (
           <Fragment key={`l${i}`}>
-            <Bolinha cor={i} />
+            <Bolinha cor={i} n={n} />
             {colunas.map((j) => {
               const v = M[i * n + j]
               return (
                 <button
                   key={j}
                   type="button"
-                  className="quadro-celula"
+                  className={classe(v)}
                   style={{ background: fundo(v) }}
-                  aria-label={rotulo(i, j, v)}
+                  aria-label={rotulo(i, j, v, n)}
                   onClick={() => onEdit(i, j, subtract ? -0.2 : 0.2)}
                   onContextMenu={(e) => {
                     e.preventDefault()
@@ -130,7 +135,9 @@ export function QuadroForcas({ matrix: M, colors: n, subtract, onEdit, onFix }: 
                       onEdit(i, j, -0.2)
                     }
                   }}
-                />
+                >
+                  {sinal(v)}
+                </button>
               )
             })}
           </Fragment>
@@ -143,7 +150,7 @@ export function QuadroForcas({ matrix: M, colors: n, subtract, onEdit, onFix }: 
         </button>
       </div>
 
-      <dialog ref={dialogo} className="quadro-dialogo" aria-labelledby="quadro-titulo" onClose={() => setAberto(false)}>
+      <dialog ref={dialogo} className="quadro-dialogo" style={cabecalho} aria-labelledby="quadro-titulo" onClose={() => setAberto(false)}>
         <div className="quadro-dialogo-corpo">
           <header className="quadro-cabeca">
             <h2 id="quadro-titulo">{tr('Quadro de forças', 'Force table')}</h2>
@@ -158,20 +165,20 @@ export function QuadroForcas({ matrix: M, colors: n, subtract, onEdit, onFix }: 
           </header>
           <p className="quadro-legenda">
             {tr(
-              'Linha = cor que reage. Coluna = cor que influencia. Verde atrai, vermelho repele. Valores de −1 a 1, passo de {p}.',
-              'Row = color that reacts. Column = color that influences. Green attracts, red repels. Values from −1 to 1, step {p}.',
-              { p: num(0.05, 2) },
+              'Linha = cor que reage. Coluna = cor que influencia. {l} Valores de −1 a 1, passo de {p}.',
+              'Row = color that reacts. Column = color that influences. {l} Values from −1 to 1, step {p}.',
+              { p: num(0.05, 2), l: legendaRegras() },
             )}
           </p>
           <div className="quadro-rolagem">
             <div className="quadro-grade-grande" style={cabecalho}>
               <span />
               {colunas.map((j) => (
-                <Bolinha key={`c${j}`} cor={j} />
+                <Bolinha key={`c${j}`} cor={j} n={n} topo />
               ))}
               {colunas.map((i) => (
                 <Fragment key={`l${i}`}>
-                  <Bolinha cor={i} />
+                  <Bolinha cor={i} n={n} />
                   {colunas.map((j) => {
                     const v = M[i * n + j]
                     return (
@@ -184,7 +191,7 @@ export function QuadroForcas({ matrix: M, colors: n, subtract, onEdit, onFix }: 
                         max={1}
                         step={0.05}
                         value={v.toFixed(2)}
-                        aria-label={rotulo(i, j, v)}
+                        aria-label={rotulo(i, j, v, n)}
                         onChange={(e) => {
                           const x = parseFloat(e.target.value)
                           if (Number.isFinite(x)) onFix(i, j, x)

@@ -3,7 +3,8 @@
 //   const sim = createSim(canvas, { count: 600, colors: 4, matrix, decorative: true });
 //   sim.setMatrix(m); sim.setColors(n); sim.reset(); sim.params.paused = true; sim.dispose();
 import { createState, randomMatrix, step } from './physics.js';
-import { CORES, FUNDO } from './cores';
+import { paleta, FUNDO } from './cores';
+import { menosMovimento } from './movimento.js';
 
 export function createSim(canvas, opts = {}) {
   // props ausentes chegam como undefined do React; não podem apagar o padrão
@@ -15,7 +16,6 @@ export function createSim(canvas, opts = {}) {
   };
   let state = createState(params.count, params.colors, 2);
   const ctx = canvas.getContext('2d');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function fit() {
     const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1;
@@ -41,7 +41,7 @@ export function createSim(canvas, opts = {}) {
     ctx.globalAlpha = o.alpha;
     ctx.globalCompositeOperation = 'lighter';
     for (let c = 0; c < params.colors; c++) {
-      ctx.fillStyle = CORES[c];
+      ctx.fillStyle = paleta(params.colors)[c];
       ctx.beginPath();
       for (let i = 0; i < state.count; i++) {
         if (state.color[i] !== c) continue;
@@ -56,15 +56,16 @@ export function createSim(canvas, opts = {}) {
   }
 
   // 60 passos/s, no máx. 2 por frame (igual ao simulador); reduced-motion: decorativas começam pausadas
-  if (reduced && o.decorative) params.paused = true;
+  if (menosMovimento() && o.decorative) params.paused = true;
   const STEP = 1000 / 60;
-  let last = performance.now(), acc = 0, raf = 0, drawn = false;
+  let last = performance.now(), acc = 0, raf = 0, drawn = null; // paleta do último desenho
   function frame(now) {
     acc = Math.min(acc + now - last, 2 * STEP);
     last = now;
     if (visible) {
       if (!params.paused) for (; acc >= STEP; acc -= STEP) step(state, params);
-      if (!params.paused || !drawn) { draw(); drawn = true; }
+      const cores = paleta(params.colors);
+      if (!params.paused || drawn !== cores) { draw(); drawn = cores; }
     }
     raf = requestAnimationFrame(frame);
   }
@@ -72,7 +73,7 @@ export function createSim(canvas, opts = {}) {
 
   return {
     params,
-    reset() { state = createState(params.count, params.colors, 2); drawn = false; },
+    reset() { state = createState(params.count, params.colors, 2); drawn = null; },
     setMatrix(m) { params.matrix = m; },
     randomize() { params.matrix = randomMatrix(params.colors); },
     setColors(n, m) { params.colors = n; params.matrix = m ?? randomMatrix(n); this.reset(); },

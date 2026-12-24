@@ -1,4 +1,4 @@
-import { CORES, FUNDO, ACENTO, ATRAI, REPELE } from '../cores';
+import { paleta, FUNDO, ACENTO, ATRAI, REPELE } from '../cores';
 import { createCamera } from '../camera.js';
 import { raioEfetivo } from '../physics.js';
 
@@ -17,11 +17,11 @@ struct V {
   size: f32, glow: u32, fade: f32, _p: f32,
   bg: vec4f,
   tiles: array<vec4f, 9>,
-  pal: array<vec4f, 8>,
+  pal: array<vec4f, 16>,
 };
 @group(0) @binding(0) var<uniform> v: V;
 @group(0) @binding(1) var<storage, read> pos: array<vec4f>;
-@group(0) @binding(2) var<storage, read> info: array<u32>; // id·8 + cor
+@group(0) @binding(2) var<storage, read> info: array<u32>; // id·16 + cor
 
 fn neblina(z: f32) -> f32 { return select(0.0, smoothstep(1.8, 4.2, z), v.dims == 3u); }
 
@@ -46,7 +46,7 @@ struct VO { @builtin(position) clip: vec4f, @location(0) uv: vec2f, @location(1)
     o.clip = v.proj * q;
   }
   o.uv = c;
-  o.cor = v.pal[info[i] & 7u].rgb;
+  o.cor = v.pal[info[i] & 15u].rgb;
   return o;
 }
 
@@ -116,10 +116,9 @@ export function createGpuRenderer(device, canvas, dims, sim) {
     buffers: [{ arrayStride: 28, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32x4' }] }],
   });
 
-  const vBuf = device.createBuffer({ size: 448, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const vBuf = device.createBuffer({ size: 576, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const vData = new ArrayBuffer(vBuf.size), vF = new Float32Array(vData), vU = new Uint32Array(vData);
   // layout de V em floats: view 0, proj 16, viewport 32, n/dims 34, size/glow/fade 36, bg 40, tiles 44, pal 80
-  CORES.forEach((h, k) => vF.set([...rgb(h), 1], 80 + k * 4));
   vF.set([...BG, 1], 40);
   // até 24 vértices do cubo + 288 do indicador (3 círculos de 48 segmentos)
   const MAX_LINHAS = 24 + 288;
@@ -165,7 +164,7 @@ export function createGpuRenderer(device, canvas, dims, sim) {
   }
 
   // passes de render; timestampWrites opcional (medição de tempo na GPU)
-  function draw({ trail = 0, glow = false } = {}, timestampWrites) {
+  function draw({ colors, trail = 0, glow = false }, timestampWrites) {
     if (posDe !== sim.pos) {
       posDe = sim.pos;
       const entries = [{ binding: 0, resource: { buffer: vBuf } }, { binding: 1, resource: { buffer: sim.pos } }, { binding: 2, resource: { buffer: sim.info } }];
@@ -182,8 +181,9 @@ export function createGpuRenderer(device, canvas, dims, sim) {
     const escala = raioEfetivo(1, sim.count, dims);
     vF[36] = is3d ? 0.02 * escala : Math.max(1, 3 * escala) * (window.devicePixelRatio || 1);
     vU[37] = glow ? 1 : 0; vF[38] = 1 - trail;
+    paleta(colors).forEach((h, k) => vF.set([...rgb(h), 1], 80 + k * 4));
     const tiles = cam.tiles();
-    tiles.forEach(([x, y], k) => vF.set([x, y, 0, 0], 48 + k * 4));
+    tiles.forEach(([x, y], k) => vF.set([x, y, 0, 0], 44 + k * 4));
     device.queue.writeBuffer(vBuf, 0, vData);
     const nLinhas = linhas();
 

@@ -1,6 +1,8 @@
+import { MAX_CORES } from './physics.js';
+
 // configuração no # da URL; os limites são os mesmos dos sliders (o link vem de qualquer pessoa)
 const KEYS = {
-  colors: ['c', 2, 8],
+  colors: ['c', 2, MAX_CORES],
   rMax: ['r', 0.02, 0.3],
   frictionHalfLife: ['f', 0.005, 0.2],
   forceFactor: ['k', 1, 30],
@@ -24,7 +26,7 @@ export function decode(hash) {
   const q = new URLSearchParams(hash.replace(/^#/, '').replace(/^\/sim\??/, ''));
   const n = Number(q.get('c'));
   const m = (q.get('m') ?? '').split('_').map(Number);
-  if (!Number.isInteger(n) || n < 2 || n > 8 || m.length !== n * n || m.some((v) => !Number.isFinite(v))) return null;
+  if (!Number.isInteger(n) || n < 2 || n > MAX_CORES || m.length !== n * n || m.some((v) => !Number.isFinite(v))) return null;
   const out = { matrix: Float32Array.from(m, (v) => clamp(v / 100, -1, 1)) };
   for (const [key, [short, lo, hi]] of Object.entries(KEYS)) {
     const v = Number(q.get(short));

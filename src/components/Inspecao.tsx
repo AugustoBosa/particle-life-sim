@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { num, tr } from '../i18n'
-import { ACENTO, ATRAI } from '../cores'
-import { COR_VETOR, type Camada, type Inspecao as Controle, type Leitura } from '../inspecao'
+import { ACENTO, ATRAI, legendaRegras, paleta } from '../cores'
+import { corVetor, type Camada, type Inspecao as Controle, type Leitura } from '../inspecao'
 import './Inspecao.css'
 
 // Painel do modo Inspecionar: o que selecionar, a lupa e as camadas de vetores (que são também a legenda).
@@ -12,6 +12,7 @@ export function Inspecao({ insp, mapa, dims }: Props) {
   const [, redesenhar] = useState(0)
   const [leitura, setLeitura] = useState<Leitura | null>(null)
   const area = insp.tipo === 'area'
+  const cor = corVetor()
 
   useEffect(() => {
     const cv = (insp.mapa = mapa.current)
@@ -55,8 +56,19 @@ export function Inspecao({ insp, mapa, dims }: Props) {
 
   if (dims === 3 && area && leitura && leitura.estado !== 'vazio') texto += ' ' + tr('Arraste para girar; limpe para marcar outra.', 'Drag to rotate; clear to mark another one.')
 
+  // leitor de tela: lê o resultado uma vez por seleção (o texto visível muda a cada instante)
+  const [dito, setDito] = useState('')
+  const pronto = !!leitura && (leitura.estado === 'cheia' || leitura.alvos > 0)
+  useEffect(() => {
+    setDito(pronto ? texto : '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando a seleção muda
+  }, [pronto, leitura?.vez])
+
   return (
     <div className="insp">
+      <p className="sr" role="status">
+        {dito}
+      </p>
       <div className="insp-escolha" role="group" aria-label={tr('O que selecionar', 'What to select')}>
         {escolha(tr('Partícula', 'Particle'), !area, () => { insp.tipo = 'particula'; insp.limpar() })}
         {escolha(tr('Área', 'Area'), area, () => { insp.tipo = 'area'; insp.limpar() })}
@@ -79,23 +91,24 @@ export function Inspecao({ insp, mapa, dims }: Props) {
       <div className="insp-camadas">
         {camada('mapa', tr('Setas no mapa', 'Arrows on the map'))}
         {camada('lupa', tr('Lupa', 'Magnifier'))}
-        {camada('resultante', tr('Resultante', 'Net force'), COR_VETOR.resultante)}
+        {camada('resultante', tr('Resultante', 'Net force'), cor.resultante)}
         {area && camada('media', tr('Resultante da área (média)', 'Net force of the area (mean)'), ACENTO)}
         {camada(area ? 'vizinhasArea' : 'vizinhas', tr('Força de cada vizinha', 'Force from each neighbor'), ATRAI)}
         {camada('ligacoes', tr('Linhas até as vizinhas', 'Lines to the neighbors'), ATRAI)}
         {camada('alcance', tr('Raio de alcance', 'Interaction radius'))}
-        {camada('porCor', tr('Soma por cor', 'Sum by color'), 'conic-gradient(#FF5C7A, #FACC15, #4ADE80, #60A5FA, #C084FC, #FF5C7A)')}
-        {camada('perto', tr('Repulsão de perto', 'Close-range repulsion'), COR_VETOR.perto)}
-        {camada('regras', tr('Força das regras', 'Force from the rules'), COR_VETOR.regras)}
-        {camada('atrito', tr('Atrito', 'Friction'), COR_VETOR.atrito)}
-        {camada('ponteiro', tr('Mouse ou toque', 'Mouse or touch'), COR_VETOR.ponteiro)}
-        {camada('contato', tr('Colisão', 'Collision'), COR_VETOR.contato)}
-        {camada('velocidade', tr('Velocidade', 'Velocity'), COR_VETOR.velocidade)}
+        {camada('porCor', tr('Soma por cor', 'Sum by color'), `conic-gradient(${[...paleta(6), paleta(6)[0]].join()})`)}
+        {camada('perto', tr('Repulsão de perto', 'Close-range repulsion'), cor.perto)}
+        {camada('regras', tr('Força das regras', 'Force from the rules'), cor.regras)}
+        {camada('atrito', tr('Atrito', 'Friction'), cor.atrito)}
+        {camada('ponteiro', tr('Mouse ou toque', 'Mouse or touch'), cor.ponteiro)}
+        {camada('contato', tr('Colisão', 'Collision'), cor.contato)}
+        {camada('velocidade', tr('Velocidade', 'Velocity'), cor.velocidade)}
       </div>
       <p className="insp-nota">
         {tr(
-          'Verde atrai, rosa repele. A resultante soma todas as forças, mesmo as escondidas. As setas de cada vizinha e da velocidade têm escala própria. A colisão mostrada é a do último passo.',
-          'Green attracts, pink repels. The net force adds every force, even hidden ones. Arrows for each neighbor and for velocity use their own scale. The collision shown is from the last step.',
+          '{l} A resultante soma todas as forças, mesmo as escondidas. As setas de cada vizinha e da velocidade têm escala própria. A colisão mostrada é a do último passo.',
+          '{l} The net force adds every force, even hidden ones. Arrows for each neighbor and for velocity use their own scale. The collision shown is from the last step.',
+          { l: legendaRegras() },
         )}
       </p>
     </div>

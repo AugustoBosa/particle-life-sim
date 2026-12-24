@@ -24,13 +24,18 @@ Works on desktop and mobile, in Portuguese, English, Spanish, French, German and
 - **Editable rules:** through the wiring diagram or the force table (values from −1 to 1). Click adds 0.2, right click subtracts. On mobile, "Tap inverts" flips the sign.
 - **Inspect forces:** select a particle or an area and see, on the map and in a magnifier, the force from each neighbor, the sums (by color, rules, repulsion, friction, mouse, collision) and the net force. Each layer turns on and off. The area can stay fixed on the map or follow the particles.
 - **Collision (optional):** with the switch on, particles do not overlap.
-- **Settings:** particles, colors (2 to 8), radius, friction, force, trail, collision and glow.
+- **Settings:** particles, colors (2 to 14), radius, friction, force, trail, collision and glow.
 - **Sharing:** "Copy link" stores the rules and settings in the URL. "Save image" downloads a PNG.
 - **Shortcuts:**
   - Space pauses, → steps once.
   - R resets, M randomizes the rules.
   - 1–9 and 0 apply the behaviors.
   - I toggles Inspect mode, Esc clears the selection.
+- **Accessibility:**
+  - Everything works with the keyboard alone: on the map, arrows move the crosshair, Enter pulls or selects, Shift+Enter pushes and Esc stops. In 3D, Shift+arrows rotate the camera and + − zoom.
+  - Screen readers get a summary of the simulation and the result of each action.
+  - Color blind mode, higher contrast when the system asks for it, and a paused start for people who prefer less motion.
+  - Letter and number shortcuts can be turned off.
 
 ## How it works (technical)
 
@@ -62,7 +67,7 @@ Each step, `v = v · friction + F · rMax · force · dt`, then `p += v · dt`. 
 | Rendering | Instanced quads that read the storage buffer directly, with no copy back to the CPU | `THREE.Points` |
 
 - `?cpu` in the URL forces the CPU engine.
-- Both engines give the same result: `src/gpu/checar.js` compares 3 GPU steps with the CPU (300 particles, 2D and 3D, with and without the pointer, with and without collision), with a difference below 1e-6.
+- Both engines give the same result: `src/gpu/checar.js` compares 3 GPU steps with the CPU (300 particles, 2D and 3D, with and without the pointer, with and without collision), with a difference below 1e-4.
 - Drawing is the same in both engines:
   - 2D: orthographic camera, and only the visible torus copies are drawn, so the screen fills without stretching.
   - 3D: perspective camera, OrbitControls, a wireframe cube and depth fog.
@@ -85,6 +90,24 @@ Measured on an Intel Iris Xe (integrated GPU), in 2D, at 60 steps per second. Ti
 The bottleneck is the physics. Patterns that pack particles together, such as Snakes, have many more neighbors per particle. Dedicated GPUs go further.
 
 With collision, in Snakes: 60 FPS at 10,000 particles and 13 FPS at 100,000 (21 without collision). The physics costs about 1.8 times more.
+
+### Why 14 colors
+
+The engine can take more: from 8 to 14 colors the physics time does not change (8.9 ms per frame with 100,000 particles). The limit is telling the colors apart on screen. The yardstick is the most similar pair in the 8-color palette: for each count, `scripts/limite-cores.mjs` searches for the palette with the best "worst pair", without losing contrast against the background.
+
+| Colors | Worst-pair quality | CIEDE2000 | CIEDE2000 with glow |
+|---|---|---|---|
+| 8 (original palette) | 100% | 22.4 | 20.2 |
+| 10 | 120.5% | 27.0 | 24.4 |
+| 12 | 108.2% | 24.3 | 21.8 |
+| 13 | 106.2% | 23.8 | 21.7 |
+| **14** | **103.3%** | 23.4 | 21.0 |
+| 15 | 98.6% | 22.1 | 20.1 |
+| 16 | 94.6% | 21.2 | 19.2 |
+
+Quality is the worst of four measures: the two in the table and the same comparisons for small dots (Stone, Szafir and Setlur, 2014). With 15 colors, 7 long independent searches stopped at 98.6%. This is a search, not a mathematical proof. Up to 8 colors the palette is the original one; from 9 to 14, a separate palette (102.7%).
+
+**Color blind mode** (in Settings). Without it, the worst pair under deuteranopia keeps 5% of the separation it has in typical vision. The palettes for this mode were searched for typical vision, protanopia, deuteranopia and tritanopia at the same time (simulation from Machado et al., 2009). In the worst case they keep 102% with up to 6 colors, 86% with up to 8 and 58% with up to 14. Attraction becomes blue, repulsion becomes dashed orange, and the table shows + and −.
 
 ### Interface
 

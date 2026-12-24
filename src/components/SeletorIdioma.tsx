@@ -47,13 +47,13 @@ export function SeletorIdioma() {
         className={`idioma-botao${destaque ? ' idioma-destaque' : ''}`}
         aria-haspopup="true"
         aria-expanded={aberto}
-        aria-label={`${tr('Idioma', 'Language')}: ${atual.nome}`}
         onClick={() => {
           setDestaque(false)
           setAberto(!aberto)
         }}
       >
         <img src={BANDEIRA[atual.pais]} alt="" width="20" height="14" />
+        <span className="sr">{`${tr('Idioma', 'Language')}: ${atual.nome}`}</span>
         <span aria-hidden="true">{atual.codigo.toUpperCase()}</span>
         <ChevronDown className="ico" aria-hidden="true" />
       </button>

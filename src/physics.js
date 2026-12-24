@@ -1,4 +1,6 @@
 export const BETA = 0.3;
+// limite medido em scripts/limite-cores.mjs; na GPU a cor ocupa 4 bits e a matriz, 16×16
+export const MAX_CORES = 14;
 // força do ponteiro (mouse/toque) relativa à força entre partículas; ajustada a olho
 export const PUXAO = 4;
 

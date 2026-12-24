@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Shuffle } from 'lucide-react'
 import { Fiacao } from '../components/Fiacao'
-import { MiniTabela } from '../components/QuadroForcas'
+import { MiniTabela, rotulo } from '../components/QuadroForcas'
 import { MiniSim } from '../components/MiniSim'
 import { PRESETS } from '../presets.js'
 import { randomMatrix } from '../physics.js'
@@ -16,12 +16,12 @@ export function Inicio() {
   const [leitura, setLeitura] = useState('')
 
   // cópia nova a cada edição: a MiniSim recebe a matriz nova e aplica na simulação viva
-  const editar = (i: number, j: number, delta: number) =>
-    setMatriz((m) => {
-      const nova = Float32Array.from(m)
-      nova[i * N + j] = clamp1(nova[i * N + j] + delta)
-      return nova
-    })
+  const editar = (i: number, j: number, delta: number) => {
+    const nova = Float32Array.from(matriz)
+    nova[i * N + j] = clamp1(nova[i * N + j] + delta)
+    setMatriz(nova)
+    setLeitura(rotulo(i, j, nova[i * N + j], N))
+  }
 
   return (
     <section className="inicio" aria-label={tr('Início', 'Home')}>
@@ -52,7 +52,7 @@ export function Inicio() {
 
       <div className="inicio-caixa">
         <Fiacao matrix={matriz} colors={N} editable animate onEdit={editar} onInfo={setLeitura} className="inicio-fiacao" />
-        <MiniTabela matrix={matriz} colors={N} />
+        <MiniTabela matrix={matriz} colors={N} onEdit={editar} />
         <p className="inicio-leitura" aria-live="polite">
           {leitura || tr('Passe o cursor numa cor. Clique num fio para mudar a regra.', 'Hover over a color. Click a wire to change the rule.')}
         </p>

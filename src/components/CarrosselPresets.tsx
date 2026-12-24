@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Shuffle } from 'lucide-react'
+import { menosMovimento } from '../movimento.js'
 import { PRESETS } from '../presets.js'
 import { NOMES_PRESETS, type PresetNome } from '../useSimulador'
 import { tr } from '../i18n'
@@ -8,7 +9,7 @@ import { MiniSim } from './MiniSim'
 import './CarrosselPresets.css'
 
 // Um cartão por preset: mini-sim viva; ao passar o mouse/focar, a fiação do preset aparece por cima.
-const NOME: Record<PresetNome, () => string> = {
+export const NOME: Record<PresetNome, () => string> = {
   aglomerados: () => tr('Aglomerados', 'Clusters'),
   cobras: () => tr('Cobras', 'Snakes'),
   orbitas: () => tr('Órbitas', 'Orbits'),
@@ -34,6 +35,8 @@ const DESCRICAO: Record<PresetNome, () => string> = {
   cadeias: () => tr('Fios de cores alternadas', 'Threads of alternating colors'),
   lagartas: () => tr('Segmentos na ordem do arco-íris', 'Segments in rainbow order'),
 }
+
+const rolagem = () => (menosMovimento() ? 'auto' : 'smooth')
 
 type Props = {
   colors: number
@@ -61,7 +64,7 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
     const i = Math.min(Math.max(destino, 0), cartoes.length - 1)
     const cartao = cartoes[i]
     cartao.focus({ preventScroll: true })
-    cartao.parentElement?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+    cartao.parentElement?.scrollIntoView({ behavior: rolagem(), inline: 'center', block: 'nearest' })
   }
 
   // matrizes estáveis por número de cores e semente
@@ -83,7 +86,7 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
     const item = t?.firstElementChild as HTMLElement | undefined
     if (!t || !item) return
     const largura = item.offsetWidth + 8
-    t.scrollTo({ left: (Math.round(t.scrollLeft / largura) + dir) * largura, behavior: 'smooth' })
+    t.scrollTo({ left: (Math.round(t.scrollLeft / largura) + dir) * largura, behavior: rolagem() })
   }
 
   return (
@@ -108,17 +111,16 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
                 aria-pressed={ativo === k}
                 onClick={(e) => {
                   aplicar(k, semente)
-                  e.currentTarget.parentElement?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+                  e.currentTarget.parentElement?.scrollIntoView({ behavior: rolagem(), inline: 'center', block: 'nearest' })
                 }}
               >
-                <span className="carrossel-vista">
+                <span className="carrossel-vista" aria-hidden="true">
                   <MiniSim
                     matrix={matrizes[k]}
                     colors={colors}
                     count={400}
                     rMax={0.13}
                     dot={1.8}
-                    label={tr('Prévia ao vivo: {nome}', 'Live preview: {nome}', { nome })}
                   />
                 </span>
                 <span className="carrossel-nome">{nome}</span>

@@ -5,7 +5,7 @@ import { BETA, COLISAO, PUXAO, diametro, raioEfetivo } from '../physics.js';
 // sempre na GPU. O render (gpu/render.js) lê o mesmo buffer, sem voltar para a CPU.
 // Por passo, 5 dispatches: limpar contagens → contar por célula → somar (prefixos) → espalhar → força+integrar.
 // O espalhar reordena as partículas por célula a cada passo (como sp/sc em physics.js): threads vizinhas no
-// dispatch da força leem as mesmas células, e o cache aguenta mesmo com 1M. `info` = id·8 + cor acompanha a troca.
+// dispatch da força leem as mesmas células, e o cache aguenta mesmo com 1M. `info` = id·16 + cor acompanha a troca.
 // Com colisão, o grid é refeito nas posições novas e `colidir` (igual ao de physics.js) roda algumas vezes.
 // Para o modo Inspecionar, `marcar` + `coletar` copiam só os alvos e quem está ao alcance deles.
 
@@ -21,13 +21,13 @@ struct U {
   rMax: f32, invR: f32, k: f32, friction: f32,
   dt: f32, colors: u32, ptrOn: u32, ptrR: f32,
   ptr: vec3f, ptrK: f32,
-  m: array<vec4f, 16>,
+  m: array<vec4f, 64>,
   D: f32, vMax: f32, omega: f32, _p: f32, // colisão (D = 0: desligada)
 };
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var<storage, read_write> pos: array<vec4f>;
 @group(0) @binding(2) var<storage, read_write> vel: array<vec4f>;
-@group(0) @binding(3) var<storage, read_write> info: array<u32>; // id·8 + cor
+@group(0) @binding(3) var<storage, read_write> info: array<u32>; // id·16 + cor
 @group(0) @binding(4) var<storage, read_write> cellOf: array<u32>;
 @group(0) @binding(5) var<storage, read_write> cnt: array<atomic<u32>>;
 @group(0) @binding(6) var<storage, read_write> start: array<u32>;
@@ -101,7 +101,7 @@ var<workgroup> parcial: array<u32, ${WG}>;
   if (i >= u.n) { return; }
   let s = atomicAdd(&cnt[cellOf[i]], 1u);
   let m = info[i];
-  sorted[s] = vec4f(pos[i].xyz, f32(m & 7u));
+  sorted[s] = vec4f(pos[i].xyz, f32(m & 15u));
   svel[s] = vel[i];
   smeta[s] = m;
 }
@@ -125,7 +125,7 @@ fn soma(a: u32, b: u32, p: vec3f, row: u32, rMax2: f32) -> vec3f {
   let i = g.x; // posição na ordem por célula
   if (i >= u.n) { return; }
   let p = sorted[i].xyz;
-  let row = (smeta[i] & 7u) * u.colors;
+  let row = (smeta[i] & 15u) * u.colors;
   let C = u.cells;
   let cx = i32(cellIdx(p.x));
   let cy = i32(cellIdx(p.y));
@@ -237,7 +237,7 @@ fn celula(p: vec3f) -> vec3i {
   let i = g.x;
   if (i >= u.n) { return; }
   let p = pos[i].xyz;
-  let id = info[i] >> 3u;
+  let id = info[i] >> 4u;
   let porId = (ids[id / 32u] >> (id % 32u)) & 1u;
   let d = wrap(p - sel.centro);
   let dentro = select(0u, 1u, dot(d, d) <= sel.raio * sel.raio);
@@ -280,8 +280,8 @@ export function createGpuSim(device, dims) {
     Object.keys(USADOS).map((e) => [e, device.createComputePipeline({ layout: 'auto', compute: { module: modulo, entryPoint: e } })]),
   );
   // layout 'auto' só inclui os bindings que cada entrada usa: um bind group por pipeline
-  const uBuf = device.createBuffer({ size: 336, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  const uData = new ArrayBuffer(336), uU = new Uint32Array(uData), uF = new Float32Array(uData);
+  const uBuf = device.createBuffer({ size: 1104, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const uData = new ArrayBuffer(1104), uU = new Uint32Array(uData), uF = new Float32Array(uData);
   const cnt = device.createBuffer({ size: maxCells * 4, usage: STORAGE });
   const start = device.createBuffer({ size: (maxCells + 1) * 4, usage: STORAGE });
 
@@ -310,8 +310,8 @@ export function createGpuSim(device, dims) {
     uF[8] = params.dt; uU[9] = params.colors; uU[10] = ptr ? 1 : 0; uF[11] = ptr ? ptr.raio : 0;
     uF.set(ptr ? [ptr.x, ptr.y, dims === 3 ? ptr.z ?? 0 : 0, ptr.sinal * params.forceFactor * params.dt * ptr.raio * PUXAO] : [0, 0, 0, 0], 12);
     uF.fill(0, 16);
-    uF.set(params.matrix.subarray(0, 64), 16);
-    uF.set([D * COLISAO.margem, (COLISAO.limite * D) / params.dt, COLISAO.omega], 80);
+    uF.set(params.matrix.subarray(0, 256), 16);
+    uF.set([D * COLISAO.margem, (COLISAO.limite * D) / params.dt, COLISAO.omega], 272);
     device.queue.writeBuffer(uBuf, 0, uData);
     return { gN: Math.ceil(n / WG), gT: Math.ceil((cells * cells * layers) / WG) };
   }
@@ -340,7 +340,7 @@ export function createGpuSim(device, dims) {
           p[i * 4 + d] = estado ? estado.pos[i * dims + d] : Math.random();
           if (estado) v[i * 4 + d] = estado.vel[i * dims + d];
         }
-        c[i] = i * 8 + (estado ? estado.color[i] : Math.floor(Math.random() * colors));
+        c[i] = i * 16 + (estado ? estado.color[i] : Math.floor(Math.random() * colors));
       }
       device.queue.writeBuffer(buf.pos, 0, p);
       device.queue.writeBuffer(buf.vel, 0, v);
@@ -394,8 +394,8 @@ export function createGpuSim(device, dims) {
       if (buf !== origem) return null;
       const c = { n: m, dims, cheia: total > MAX_CAPTURA || alvos > MAX_ALVOS, pos: new Float32Array(m * 3), vel: new Float32Array(m * 3), contato: new Float32Array(m * 3), cor: new Uint8Array(m), id: new Uint32Array(m) };
       for (let i = 0; i < m; i++) {
-        c.id[i] = I[i * 12 + 3] >>> 3;
-        c.cor[i] = I[i * 12 + 3] & 7;
+        c.id[i] = I[i * 12 + 3] >>> 4;
+        c.cor[i] = I[i * 12 + 3] & 15;
         for (let d = 0; d < 3; d++) {
           c.pos[i * 3 + d] = F[i * 12 + d];
           c.vel[i * 3 + d] = F[i * 12 + 4 + d];
@@ -419,7 +419,7 @@ export function createGpuSim(device, dims) {
       const P = new Float32Array(raw.pos), V = new Float32Array(raw.vel), M = new Uint32Array(raw.info);
       const pos = new Float32Array(n * 4), vel = new Float32Array(n * 4);
       for (let s = 0; s < n; s++) {
-        const id = M[s] >>> 3;
+        const id = M[s] >>> 4;
         pos.set(P.subarray(s * 4, s * 4 + 4), id * 4);
         vel.set(V.subarray(s * 4, s * 4 + 4), id * 4);
       }

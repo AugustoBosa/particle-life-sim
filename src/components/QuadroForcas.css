@@ -1,13 +1,17 @@
 .quadro { display: grid; gap: 10px; margin-top: 10px; }
 .quadro-grade { display: grid; grid-template-columns: 12px repeat(var(--n), minmax(0, 1fr)); gap: 4px; align-items: center; }
 .quadro-bolinha { width: 12px; height: 12px; border-radius: 50%; justify-self: center; }
-.quadro-celula { aspect-ratio: 1; min-width: 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: transparent;
+.quadro-celula { aspect-ratio: 1; min-width: 0; padding: 0; border: 1px solid var(--border-ctl); border-radius: 6px; background: transparent;
   cursor: pointer; user-select: none; }
+/* sinal + ou − do modo daltônico; absoluto para não mudar o tamanho da célula */
+.quadro-celula { position: relative; color: var(--text); font: 700 13px/1 var(--font); }
+.quadro-celula.forte { color: var(--on-accent); }
+.quadro-celula span { position: absolute; inset: 0; display: grid; place-items: center; }
 .quadro-celula:hover { border-color: var(--text); }
 .quadro-acoes { display: flex; justify-content: flex-end; }
 .quadro-expandir { min-height: 36px; padding: 6px 12px; font-size: 14px; }
 
-.quadro-dialogo { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto;
+.quadro-dialogo { width: min(max(720px, var(--n) * 70px + 80px), calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto;
   border: 1px solid var(--border); border-radius: 16px; background: var(--surface-solid); color: var(--text);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); }
 .quadro-dialogo::backdrop { background: rgba(5, 8, 12, 0.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
@@ -17,14 +21,16 @@
 .quadro-fechar { width: 44px; padding: 0; }
 .quadro-legenda { font-size: 14px; color: var(--muted); }
 
-.quadro-rolagem { overflow-x: auto; }
-.quadro-grade-grande { display: grid; grid-template-columns: 12px repeat(var(--n), minmax(52px, 1fr)); gap: 6px; align-items: center; min-width: max-content; }
-.quadro-grade-grande .quadro-bolinha { width: 14px; height: 14px; }
-.quadro-campo { width: 100%; min-height: 40px; padding: 0 4px; border: 1px solid var(--border); border-radius: 8px; background: transparent;
+.quadro-rolagem { overflow: auto; max-height: calc(100dvh - 210px); }
+.quadro-grade-grande { display: grid; grid-template-columns: 12px repeat(var(--n), minmax(64px, 1fr)); gap: 6px; align-items: center; min-width: calc(var(--n) * 70px + 14px); }
+/* ao rolar, as cores da linha e da coluna continuam visíveis */
+.quadro-grade-grande .quadro-bolinha { width: 14px; height: 14px; position: sticky; left: 0; z-index: 1; box-shadow: 0 0 0 5px var(--surface-solid); }
+.quadro-grade-grande .quadro-bolinha.topo { left: auto; top: 0; margin: 5px 0; }
+.quadro-campo { width: 100%; min-height: 40px; padding: 0 4px; border: 1px solid var(--border-ctl); border-radius: 8px; background: transparent;
   color: var(--text); font: 600 13px var(--font); font-variant-numeric: tabular-nums; text-align: center; }
 .quadro-campo:hover { border-color: var(--muted); }
 .quadro-campo.forte { color: var(--on-accent); }
 
 .quadro-mini { margin: 8px auto 0; display: grid; gap: 6px; width: min(100%, calc(var(--n) * 30px + 16px)); }
 .quadro-mini figcaption { color: var(--muted); font-size: 12px; text-align: center; }
-.quadro-celula-ro { display: block; cursor: default; }
+.quadro-celula-ro { display: block; border-color: var(--border); cursor: default; }

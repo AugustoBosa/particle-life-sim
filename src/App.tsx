@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Orbit } from 'lucide-react'
 import { tr } from './i18n'
+import { daltonico, ouvirDaltonico } from './cores'
 import { SeletorIdioma } from './components/SeletorIdioma'
 import { Inicio } from './screens/Inicio'
 import { Guia } from './screens/Guia'
@@ -15,6 +16,7 @@ export const href = (t: Tela) => (t === 'inicio' ? '#/' : `#/${t}`)
 
 export function App() {
   const [tela, setTela] = useState<Tela>(() => telaDoHash(location.hash))
+  useSyncExternalStore(ouvirDaltonico, () => daltonico) // trocar o modo redesenha todas as telas
 
   useEffect(() => {
     const mudou = () => {
@@ -24,6 +26,14 @@ export function App() {
     addEventListener('hashchange', mudou)
     return () => removeEventListener('hashchange', mudou)
   }, [])
+
+  // ao trocar de tela, o foco vai para o conteúdo novo (no carregamento, não)
+  const conteudo = useRef<HTMLElement>(null)
+  const telaFocada = useRef(tela)
+  useEffect(() => {
+    if (telaFocada.current !== tela) conteudo.current?.focus()
+    telaFocada.current = tela
+  }, [tela])
 
   useEffect(() => {
     document.title =
@@ -40,6 +50,16 @@ export function App() {
 
   return (
     <>
+      <a
+        className="pular btn btn-primario"
+        href="#conteudo"
+        onClick={(e) => {
+          e.preventDefault() // o hash é a rota
+          conteudo.current?.focus()
+        }}
+      >
+        {tr('Pular para o conteúdo', 'Skip to content')}
+      </a>
       <header className="nav">
         <a className="marca" href="#/">
           <Orbit className="ico" aria-hidden="true" />
@@ -56,7 +76,7 @@ export function App() {
           <SeletorIdioma />
         </div>
       </header>
-      <main id="conteudo">
+      <main id="conteudo" ref={conteudo} tabIndex={-1} aria-label={links.find(([t]) => t === tela)![1]}>
         {tela === 'inicio' && <Inicio />}
         {tela === 'guia' && <Guia />}
         {tela === 'sim' && <Simulador />}

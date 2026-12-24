@@ -8,7 +8,7 @@
 .fd-txt { fill: var(--muted); font: 500 13px var(--font); }
 .fd-txt-forte { fill: var(--text); font: 600 14px var(--font); }
 .fd-rotulo { font: 700 12px var(--font); letter-spacing: 0.04em; }
-.fd-faixa { fill: #FF5C7A; opacity: 0.1; }
+.fd-faixa { fill: var(--neg); opacity: 0.1; }
 .fd-eixo { stroke: var(--border); stroke-width: 1; }
 .fd-curva { fill: none; stroke: var(--text-2); stroke-width: 2.5; stroke-linejoin: round; }
 .fd-marca-linha { stroke: var(--text); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.6; }

@@ -4,7 +4,7 @@ import { Fiacao } from '../components/Fiacao'
 import { MiniTabela } from '../components/QuadroForcas'
 import { ForcaDistancia } from '../components/ForcaDistancia'
 import { MiniSim } from '../components/MiniSim'
-import { clamp1 } from '../cores'
+import { clamp1, legendaRegras } from '../cores'
 import { num, tr } from '../i18n'
 import { PRESETS } from '../presets.js'
 import './Guia.css'
@@ -48,8 +48,9 @@ export function Guia() {
           <h2>{tr('Partículas e cores', 'Particles and colors')}</h2>
           <p>
             {tr(
-              'Cada partícula tem uma cor. Aqui são três cores. Na fiação, cada cor é um nó, e cada fio mostra como uma cor reage a outra. Verde atrai, vermelho repele.',
-              'Each particle has a color. Here there are three colors. In the wiring, each color is a node, and each wire shows how one color reacts to another. Green attracts, red repels.',
+              'Cada partícula tem uma cor. Aqui são três cores. Na fiação, cada cor é um nó, e cada fio mostra como uma cor reage a outra. {l}',
+              'Each particle has a color. Here there are three colors. In the wiring, each color is a node, and each wire shows how one color reacts to another. {l}',
+              { l: legendaRegras() },
             )}
           </p>
         </div>

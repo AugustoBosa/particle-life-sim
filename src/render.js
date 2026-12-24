@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 
-import { CORES, FUNDO, ACENTO, ATRAI, REPELE } from './cores';
+import { CORES, CORES_LARGA, DALTONICAS, paleta, FUNDO, ACENTO, ATRAI, REPELE } from './cores';
 import { createCamera } from './camera.js';
 
 const BG = new THREE.Color(FUNDO);
-const PALETTE = CORES.map((h) => new THREE.Color(h));
+const PALETAS = new Map([CORES, CORES_LARGA, ...DALTONICAS].map((p) => [p, p.map((h) => new THREE.Color(h))]));
 
 // sprite redondo com borda suave para os pontos 3D
 function dotTexture() {
@@ -76,9 +76,9 @@ export function createRenderer(canvas, dims) {
   window.addEventListener('resize', resize);
   resize();
 
-  let coresDe = null; // array state.color já copiado para o buffer (reset cria um novo)
+  let coresDe = null, paletaDe = null; // state.color e paleta já copiados para o buffer (reset cria um state.color novo)
   return {
-    draw(state, { trail = 0, glow = false } = {}) {
+    draw(state, { colors, trail = 0, glow = false }) {
       let geo = tiles[0].geometry;
       if (geo.attributes.position?.count !== state.count) {
         coresDe = null;
@@ -89,12 +89,12 @@ export function createRenderer(canvas, dims) {
         geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(state.count * 3), 3));
       }
       const p = geo.attributes.position.array, c = geo.attributes.color.array, { dims } = state;
-      const novasCores = coresDe !== state.color;
+      const PALETTE = PALETAS.get(paleta(colors)), novasCores = coresDe !== state.color || paletaDe !== PALETTE;
       for (let i = 0; i < state.count; i++) {
         for (let d = 0; d < dims; d++) p[i * 3 + d] = state.pos[i * dims + d];
         if (novasCores) PALETTE[state.color[i]].toArray(c, i * 3);
       }
-      if (novasCores) { geo.attributes.color.needsUpdate = true; coresDe = state.color; }
+      if (novasCores) { geo.attributes.color.needsUpdate = true; coresDe = state.color; paletaDe = PALETTE; }
       geo.attributes.position.needsUpdate = true;
       cam.update();
       material.blending = glow ? THREE.AdditiveBlending : THREE.NormalBlending;

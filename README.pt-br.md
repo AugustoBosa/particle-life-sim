@@ -24,13 +24,18 @@ Funciona no PC e no celular, em português, inglês, espanhol, francês, alemão
 - **Regras editáveis:** pela fiação ou pela tabela de forças (valores de −1 a 1). Clique soma 0,2, botão direito subtrai. No celular, "Toque inverte" troca o sinal.
 - **Inspecionar forças:** selecione uma partícula ou uma área e veja, no mapa e numa lupa, a força de cada vizinha, as somas (por cor, regras, repulsão, atrito, mouse, colisão) e a resultante. Cada camada liga e desliga. A área pode ficar fixa no mapa ou seguir as partículas.
 - **Colisão (opcional):** com a chave ligada, as partículas não se sobrepõem.
-- **Ajustes:** partículas, cores (2 a 8), raio, atrito, força, rastro, colisão e brilho.
+- **Ajustes:** partículas, cores (2 a 14), raio, atrito, força, rastro, colisão e brilho.
 - **Compartilhar:** "Copiar link" grava as regras e os ajustes na URL. "Salvar imagem" baixa um PNG.
 - **Atalhos:**
   - Espaço pausa, → avança um passo.
   - R reseta, M sorteia as regras.
   - 1–9 e 0 aplicam os comportamentos.
   - I liga o modo Inspecionar, Esc limpa a seleção.
+- **Acessibilidade:**
+  - Tudo funciona só com o teclado: no mapa, as setas movem a mira, Enter puxa ou seleciona, Shift+Enter empurra e Esc para. No 3D, Shift+setas giram a câmera e + − aproximam.
+  - O leitor de tela recebe um resumo da simulação e o resultado de cada ação.
+  - Modo daltônico, contraste maior quando o sistema pede e início pausado para quem prefere menos movimento.
+  - Os atalhos de letras e números podem ser desligados.
 
 ## Como funciona (técnico)
 
@@ -62,7 +67,7 @@ A cada passo, `v = v · atrito + F · rMax · força · dt` e depois `p += v · 
 | Render | Quads instanciados que leem o storage buffer direto, sem cópia de volta para a CPU | `THREE.Points` |
 
 - `?cpu` na URL força o motor de CPU.
-- Os dois motores dão o mesmo resultado: `src/gpu/checar.js` compara 3 passos da GPU com a CPU (300 partículas, 2D e 3D, com e sem ponteiro, com e sem colisão), com diferença abaixo de 1e-6.
+- Os dois motores dão o mesmo resultado: `src/gpu/checar.js` compara 3 passos da GPU com a CPU (300 partículas, 2D e 3D, com e sem ponteiro, com e sem colisão), com diferença abaixo de 1e-4.
 - O desenho é do mesmo jeito nos dois motores:
   - 2D: câmera ortográfica, e só as cópias visíveis do toro são desenhadas, para preencher a tela sem distorcer.
   - 3D: câmera em perspectiva, OrbitControls, cubo de arame e névoa de profundidade.
@@ -85,6 +90,24 @@ Medido num Intel Iris Xe (GPU integrada), em 2D, a 60 passos por segundo. Os tem
 O gargalo é a física. Padrões que amontoam partículas, como Cobras, têm muito mais vizinhas por partícula. Placas dedicadas vão mais longe.
 
 Com colisão, em Cobras: 60 FPS com 10.000 partículas e 13 FPS com 100.000 (21 sem colisão). A física custa cerca de 1,8 vez mais.
+
+### Por que 14 cores
+
+O cálculo aguenta mais: de 8 para 14 cores, o tempo da física não muda (8,9 ms por quadro com 100.000 partículas). O limite é distinguir as cores na tela. A régua é o par mais parecido da paleta de 8: `scripts/limite-cores.mjs` procura, para cada quantidade, a paleta com o melhor "pior par", sem perder contraste com o fundo.
+
+| Cores | Qualidade do pior par | CIEDE2000 | CIEDE2000 com brilho |
+|---|---|---|---|
+| 8 (paleta original) | 100% | 22,4 | 20,2 |
+| 10 | 120,5% | 27,0 | 24,4 |
+| 12 | 108,2% | 24,3 | 21,8 |
+| 13 | 106,2% | 23,8 | 21,7 |
+| **14** | **103,3%** | 23,4 | 21,0 |
+| 15 | 98,6% | 22,1 | 20,1 |
+| 16 | 94,6% | 21,2 | 19,2 |
+
+A qualidade é a pior entre quatro medidas: as duas da tabela e as mesmas comparações para pontos pequenos (Stone, Szafir e Setlur, 2014). Com 15 cores, 7 buscas longas e independentes pararam em 98,6%. É uma busca, não uma prova matemática. Até 8 cores a paleta é a original; de 9 a 14, uma paleta própria (102,7%).
+
+**Modo daltônico** (em Ajustes). Sem ele, o pior par na deuteranopia fica com 5% da separação que tem na visão comum. As paletas do modo foram buscadas para visão comum, protanopia, deuteranopia e tritanopia ao mesmo tempo (simulação de Machado et al., 2009). No pior caso, mantêm 102% com até 6 cores, 86% com até 8 e 58% com até 14. Atrai vira azul, repele vira laranja tracejado, e a tabela mostra + e −.
 
 ### Interface
 
