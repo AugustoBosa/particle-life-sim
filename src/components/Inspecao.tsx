@@ -5,9 +5,9 @@ import { corVetor, type Camada, type Inspecao as Controle, type Leitura } from '
 import './Inspecao.css'
 
 // Painel do modo Inspecionar: o que selecionar, a lupa e as camadas de vetores (que são também a legenda).
-type Props = { insp: Controle; mapa: RefObject<HTMLCanvasElement | null>; dims: 2 | 3 }
+type Props = { insp: Controle; mapa: RefObject<HTMLCanvasElement | null>; dims: 2 | 3; compacta?: boolean } // compacta: só o essencial, para o Guia
 
-export function Inspecao({ insp, mapa, dims }: Props) {
+export function Inspecao({ insp, mapa, dims, compacta }: Props) {
   const lupa = useRef<HTMLCanvasElement>(null)
   const [, redesenhar] = useState(0)
   const [leitura, setLeitura] = useState<Leitura | null>(null)
@@ -73,7 +73,7 @@ export function Inspecao({ insp, mapa, dims }: Props) {
         {escolha(tr('Partícula', 'Particle'), !area, () => { insp.tipo = 'particula'; insp.limpar() })}
         {escolha(tr('Área', 'Area'), area, () => { insp.tipo = 'area'; insp.limpar() })}
       </div>
-      {area && (
+      {area && !compacta && (
         <div className="insp-escolha" role="group" aria-label={tr('Comportamento da área', 'Area behavior')}>
           {escolha(tr('Fixa no mapa', 'Fixed on the map'), !insp.segue, () => insp.seguir(false))}
           {escolha(tr('Segue as partículas', 'Follows the particles'), insp.segue, () => insp.seguir(true))}
@@ -97,15 +97,19 @@ export function Inspecao({ insp, mapa, dims }: Props) {
         {camada('ligacoes', tr('Linhas até as vizinhas', 'Lines to the neighbors'), ATRAI)}
         {camada('alcance', tr('Raio de alcance', 'Interaction radius'))}
         {camada('porCor', tr('Soma por cor', 'Sum by color'), `conic-gradient(${[...paleta(6), paleta(6)[0]].join()})`)}
-        {camada('perto', tr('Repulsão de perto', 'Close-range repulsion'), cor.perto)}
-        {camada('regras', tr('Força das regras', 'Force from the rules'), cor.regras)}
-        {camada('atrito', tr('Atrito', 'Friction'), cor.atrito)}
-        {camada('ponteiro', tr('Mouse ou toque', 'Mouse or touch'), cor.ponteiro)}
-        {camada('contato', tr('Colisão', 'Collision'), cor.contato)}
-        {camada('velocidade', tr('Velocidade', 'Velocity'), cor.velocidade)}
+        {!compacta && (
+          <>
+            {camada('perto', tr('Repulsão de perto', 'Close-range repulsion'), cor.perto)}
+            {camada('regras', tr('Força das regras', 'Force from the rules'), cor.regras)}
+            {camada('atrito', tr('Atrito', 'Friction'), cor.atrito)}
+            {camada('ponteiro', tr('Mouse ou toque', 'Mouse or touch'), cor.ponteiro)}
+            {camada('contato', tr('Colisão', 'Collision'), cor.contato)}
+            {camada('velocidade', tr('Velocidade', 'Velocity'), cor.velocidade)}
+          </>
+        )}
       </div>
       <p className="insp-nota">
-        {tr(
+        {compacta ? legendaRegras() : tr(
           '{l} A resultante soma todas as forças, mesmo as escondidas. As setas de cada vizinha e da velocidade têm escala própria. A colisão mostrada é a do último passo.',
           '{l} The net force adds every force, even hidden ones. Arrows for each neighbor and for velocity use their own scale. The collision shown is from the last step.',
           { l: legendaRegras() },

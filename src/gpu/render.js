@@ -14,7 +14,7 @@ const WGSL = /* wgsl */ `
 struct V {
   view: mat4x4f, proj: mat4x4f,
   viewport: vec2f, n: u32, dims: u32,
-  size: f32, glow: u32, fade: f32, _p: f32,
+  size: f32, glow: u32, fade: f32, atraso: f32, // atraso (s): câmera lenta mostra a posição entre dois passos
   bg: vec4f,
   tiles: array<vec4f, 9>,
   pal: array<vec4f, 16>,
@@ -22,6 +22,7 @@ struct V {
 @group(0) @binding(0) var<uniform> v: V;
 @group(0) @binding(1) var<storage, read> pos: array<vec4f>;
 @group(0) @binding(2) var<storage, read> info: array<u32>; // id·16 + cor
+@group(0) @binding(3) var<storage, read> vel: array<vec4f>;
 
 fn neblina(z: f32) -> f32 { return select(0.0, smoothstep(1.8, 4.2, z), v.dims == 3u); }
 
@@ -32,7 +33,7 @@ struct VO { @builtin(position) clip: vec4f, @location(0) uv: vec2f, @location(1)
   let i = ii % v.n;
   let c = Q[vi];
   var o: VO;
-  var p = pos[i].xyz;
+  var p = pos[i].xyz - vel[i].xyz * v.atraso;
   if (v.dims == 2u) {
     p = vec3f(p.xy + v.tiles[ii / v.n].xy, 0.0);
     o.clip = v.proj * v.view * vec4f(p, 1.0);
@@ -118,7 +119,7 @@ export function createGpuRenderer(device, canvas, dims, sim) {
 
   const vBuf = device.createBuffer({ size: 576, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const vData = new ArrayBuffer(vBuf.size), vF = new Float32Array(vData), vU = new Uint32Array(vData);
-  // layout de V em floats: view 0, proj 16, viewport 32, n/dims 34, size/glow/fade 36, bg 40, tiles 44, pal 80
+  // layout de V em floats: view 0, proj 16, viewport 32, n/dims 34, size/glow/fade/atraso 36, bg 40, tiles 44, pal 80
   vF.set([...BG, 1], 40);
   // até 24 vértices do cubo + 288 do indicador (3 círculos de 48 segmentos)
   const MAX_LINHAS = 24 + 288;
@@ -164,10 +165,10 @@ export function createGpuRenderer(device, canvas, dims, sim) {
   }
 
   // passes de render; timestampWrites opcional (medição de tempo na GPU)
-  function draw({ colors, trail = 0, glow = false }, timestampWrites) {
+  function draw({ colors, trail = 0, glow = false, dt = 0, fracao = 1 }, timestampWrites) {
     if (posDe !== sim.pos) {
       posDe = sim.pos;
-      const entries = [{ binding: 0, resource: { buffer: vBuf } }, { binding: 1, resource: { buffer: sim.pos } }, { binding: 2, resource: { buffer: sim.info } }];
+      const entries = [{ binding: 0, resource: { buffer: vBuf } }, { binding: 1, resource: { buffer: sim.pos } }, { binding: 2, resource: { buffer: sim.info } }, { binding: 3, resource: { buffer: sim.vel } }];
       gPonto = device.createBindGroup({ layout: pPonto.getBindGroupLayout(0), entries });
       gPontoBrilho = device.createBindGroup({ layout: pPontoBrilho.getBindGroupLayout(0), entries });
     }
@@ -180,7 +181,7 @@ export function createGpuRenderer(device, canvas, dims, sim) {
     // (2D até 1 px); sem isso, 1M de pontos de 3 px empilham ~20 por pixel e o desenho custa tanto quanto a física
     const escala = raioEfetivo(1, sim.count, dims);
     vF[36] = is3d ? 0.02 * escala : Math.max(1, 3 * escala) * (window.devicePixelRatio || 1);
-    vU[37] = glow ? 1 : 0; vF[38] = 1 - trail;
+    vU[37] = glow ? 1 : 0; vF[38] = 1 - trail; vF[39] = dt * (1 - fracao);
     paleta(colors).forEach((h, k) => vF.set([...rgb(h), 1], 80 + k * 4));
     const tiles = cam.tiles();
     tiles.forEach(([x, y], k) => vF.set([x, y, 0, 0], 44 + k * 4));

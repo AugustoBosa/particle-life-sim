@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ArrowRight, Shuffle } from 'lucide-react'
 import { Fiacao } from '../components/Fiacao'
 import { MiniTabela, rotulo } from '../components/QuadroForcas'
+import { BotaoPausa } from '../components/BotaoPausa'
+import { menosMovimento } from '../movimento.js'
 import { MiniSim } from '../components/MiniSim'
 import { PRESETS } from '../presets.js'
 import { randomMatrix } from '../physics.js'
@@ -13,6 +15,7 @@ const N = 6
 
 export function Inicio() {
   const [matriz, setMatriz] = useState<Float32Array>(() => PRESETS.cobras(N))
+  const [pausado, setPausado] = useState(menosMovimento)
   const [leitura, setLeitura] = useState('')
 
   // cópia nova a cada edição: a MiniSim recebe a matriz nova e aplica na simulação viva
@@ -26,7 +29,7 @@ export function Inicio() {
   return (
     <section className="inicio" aria-label={tr('Início', 'Home')}>
       <div className="inicio-sim" aria-hidden="true">
-        <MiniSim matrix={matriz} colors={N} count={4000} dot={1.6} trail={0.25} label={tr('Simulação de fundo', 'Background simulation')} />
+        <MiniSim matrix={matriz} colors={N} count={4000} dot={1.6} trail={0.25} paused={pausado} label={tr('Simulação de fundo', 'Background simulation')} />
       </div>
       <div className="inicio-scrim" aria-hidden="true" />
 
@@ -56,10 +59,13 @@ export function Inicio() {
         <p className="inicio-leitura" aria-live="polite">
           {leitura || tr('Passe o cursor numa cor. Clique num fio para mudar a regra.', 'Hover over a color. Click a wire to change the rule.')}
         </p>
-        <button type="button" className="btn btn-fantasma inicio-sortear" onClick={() => setMatriz(randomMatrix(N))}>
-          <Shuffle className="ico" aria-hidden="true" />
-          {tr('Sortear regras', 'Shuffle rules')}
-        </button>
+        <div className="inicio-controles">
+          <BotaoPausa pausado={pausado} aoMudar={setPausado} />
+          <button type="button" className="btn btn-fantasma" onClick={() => setMatriz(randomMatrix(N))}>
+            <Shuffle className="ico" aria-hidden="true" />
+            {tr('Sortear regras', 'Shuffle rules')}
+          </button>
+        </div>
       </div>
     </section>
   )

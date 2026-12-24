@@ -5,6 +5,8 @@ import { createGpuMotor, iniciarGpu } from './gpu/index.js'
 import { PRESETS } from './presets.js'
 import { encode, decode } from './share.js'
 import { clamp1 } from './cores'
+import { num } from './i18n'
+import { PASSO_MS, criarRitmo } from './velocidade.js'
 import { menosMovimento } from './movimento.js'
 import { capturarCpu } from './vetores.js'
 import { criarInspecao, type Fonte, type Vetor } from './inspecao'
@@ -24,6 +26,9 @@ export type Params = {
   matrix: Float32Array
   empurrar: boolean // 3D: arrastar puxa/empurra em vez de girar (toque não tem Shift)
   pointer: Ponteiro | null
+  velocidade: number // passos por segundo ÷ 60
+  fracao: number // câmera lenta: quanto do próximo passo já passou (1 = desenha o estado atual)
+  passos: number // total de passos dados
 }
 type Ponteiro = { x: number; y: number; z: number; sinal: number; raio: number }
 export type PresetNome = keyof typeof PRESETS
@@ -71,6 +76,7 @@ function paramsIniciais(): Params {
   const p: Params = {
     count: 5000, colors: 6, rMax: dims === 3 ? 0.1 : 0.05, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
     paused: menosMovimento(), subtract: false, trail: 0, glow: true, colisao: false, matrix: randomMatrix(6), empurrar: false, pointer: null,
+    velocidade: 1, fracao: 1, passos: 0,
   }
   // link compartilhado (#/sim?c=… ou o antigo #c=…) tem prioridade sobre a matriz aleatória
   return Object.assign(p, decode(location.hash) ?? {})
@@ -87,6 +93,8 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
   const inspRef = useRef<ReturnType<typeof criarInspecao>>(null)
   if (!inspRef.current) inspRef.current = criarInspecao(dims)
   const insp = inspRef.current
+  const ritmo = useRef<ReturnType<typeof criarRitmo>>(null)
+  if (!ritmo.current) ritmo.current = criarRitmo()
   const aoPuxar = useRef<(sinal: number) => void>(() => {}) // teclado: 1 puxa, −1 empurra, 0 parou
   const [gpu, setGpu] = useState<boolean | null>(null) // null: ainda decidindo
   const [versao, atualizar] = useReducer((n: number) => n + 1, 0)
@@ -96,23 +104,27 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
     const cv = canvas.current!
     let cancelado = false, raf = 0
 
-    // 60 passos/s em tempo real, no máximo 2 por frame (igual em telas de 60, 120 ou 144 Hz)
-    const STEP_MS = 1000 / 60
-    let last = performance.now(), acc = 0
-    let frames = 0, desde = last
+    let last = performance.now()
+    let frames = 0, desde = last, passosDesde = 0, atrasado = 0, velAntes = p.velocidade
     const frame = (now: number) => {
-      acc = Math.min(acc + now - last, 2 * STEP_MS)
+      const { passos, fracao } = ritmo.current!.quadro(now - last, p.velocidade, p.paused)
       last = now
-      const passos = p.paused ? 0 : Math.floor(acc / STEP_MS)
+      p.fracao = fracao
       // GPU mais lenta que a tela: quadro pulado não conta no FPS nem gasta os passos acumulados
       if (motor.current!.frame(p, passos) !== false) {
         frames++
-        acc -= passos * STEP_MS
+        p.passos += passos
+        passosDesde += passos
+        ritmo.current!.feito(passos, p.velocidade)
       }
       insp.quadro(motor.current!, p)
       if (now - desde >= 500) {
-        if (fpsEl.current) fpsEl.current.textContent = String(Math.round((frames * 1000) / (now - desde)))
-        frames = 0
+        // a máquina não alcança a velocidade escolhida: mostra a real (depois de 1 s, para não piscar)
+        const real = (passosDesde * PASSO_MS) / (now - desde)
+        atrasado = !p.paused && p.velocidade === velAntes && (passosDesde + 1) * PASSO_MS < 0.9 * p.velocidade * (now - desde) ? atrasado + 1 : 0
+        velAntes = p.velocidade
+        if (fpsEl.current) fpsEl.current.textContent = `${Math.round((frames * 1000) / (now - desde))} FPS${atrasado > 1 ? ` · ${num(real, 1)}x` : ''}`
+        frames = passosDesde = 0
         desde = now
       }
       raf = requestAnimationFrame(frame)
@@ -347,6 +359,8 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
     passo() {
       p.paused = true
       motor.current?.passo(p)
+      p.passos++
+      ritmo.current!.completar()
       atualizar()
     },
     // baixa o quadro atual como PNG: desenha e lê o canvas na mesma tarefa

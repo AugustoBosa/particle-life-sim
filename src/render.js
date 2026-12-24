@@ -78,7 +78,8 @@ export function createRenderer(canvas, dims) {
 
   let coresDe = null, paletaDe = null; // state.color e paleta já copiados para o buffer (reset cria um state.color novo)
   return {
-    draw(state, { colors, trail = 0, glow = false }) {
+    draw(state, { colors, trail = 0, glow = false, dt = 0, fracao = 1 }) {
+      const atraso = dt * (1 - fracao); // câmera lenta: posição entre dois passos
       let geo = tiles[0].geometry;
       if (geo.attributes.position?.count !== state.count) {
         coresDe = null;
@@ -91,7 +92,7 @@ export function createRenderer(canvas, dims) {
       const p = geo.attributes.position.array, c = geo.attributes.color.array, { dims } = state;
       const PALETTE = PALETAS.get(paleta(colors)), novasCores = coresDe !== state.color || paletaDe !== PALETTE;
       for (let i = 0; i < state.count; i++) {
-        for (let d = 0; d < dims; d++) p[i * 3 + d] = state.pos[i * dims + d];
+        for (let d = 0; d < dims; d++) p[i * 3 + d] = state.pos[i * dims + d] - state.vel[i * dims + d] * atraso;
         if (novasCores) PALETTE[state.color[i]].toArray(c, i * 3);
       }
       if (novasCores) { geo.attributes.color.needsUpdate = true; coresDe = state.color; paletaDe = PALETTE; }

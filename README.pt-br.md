@@ -18,12 +18,14 @@ Funciona no PC e no celular, em português, inglês, espanhol, francês, alemão
 
 ## O que tem
 
-- **Três telas:** Início (simulação de fundo e regras editáveis), Como funciona (guia com mini-simulações e a animação de força × distância) e Simulador (tela cheia com painel).
+- **Três telas:** Início (simulação de fundo e regras editáveis), Como funciona (guia com mini-simulações, a animação de força × distância e blocos para puxar, ligar a colisão e inspecionar forças) e Simulador (tela cheia com painel).
 - **2D e 3D:** no 3D, arrastar gira a câmera e Shift + arrastar puxa as partículas. No celular, o botão Girar/Empurrar troca o gesto.
 - **Até 1.000.000 de partículas** com WebGPU. Sem WebGPU, o limite é 10.000 na CPU.
 - **Regras editáveis:** pela fiação ou pela tabela de forças (valores de −1 a 1). Clique soma 0,2, botão direito subtrai. No celular, "Toque inverte" troca o sinal.
 - **Inspecionar forças:** selecione uma partícula ou uma área e veja, no mapa e numa lupa, a força de cada vizinha, as somas (por cor, regras, repulsão, atrito, mouse, colisão) e a resultante. Cada camada liga e desliga. A área pode ficar fixa no mapa ou seguir as partículas.
 - **Colisão (opcional):** com a chave ligada, as partículas não se sobrepõem.
+- **Velocidade:** de 0,25x a 10x, no simulador e no Guia. Muda quantos passos rodam por segundo, não o resultado. Se o computador não alcança a velocidade escolhida, o contador mostra a real.
+- **Pausa** nas três telas.
 - **Ajustes:** partículas, cores (2 a 14), raio, atrito, força, rastro, colisão e brilho.
 - **Compartilhar:** "Copiar link" grava as regras e os ajustes na URL. "Salvar imagem" baixa um PNG.
 - **Atalhos:**
@@ -114,7 +116,7 @@ A qualidade é a pior entre quatro medidas: as duas da tabela e as mesmas compar
 - React 19 + TypeScript + Vite, com hash router (`#/`, `#/guia`, `#/sim`).
 - A **fiação** é um SVG próprio: cada cor é um nó, e cada fio é uma regra com espessura proporcional à força.
 - O **i18n** é próprio: `tr('texto em pt', 'text in en')` no código e catálogos `src/locales/{de,es,fr,it}.ts` indexados pela frase em inglês. Um teste falha se faltar alguma tradução.
-- O **link compartilhável** codifica quantidade, cores, raio, atrito, força, rastro, brilho, colisão e matriz no `#` da URL. Os valores são validados e limitados, porque o link pode vir de qualquer pessoa.
+- O **link compartilhável** codifica quantidade, cores, raio, atrito, força, rastro, brilho, colisão, velocidade e matriz no `#` da URL. Os valores são validados e limitados, porque o link pode vir de qualquer pessoa.
 
 ### Estrutura
 
@@ -123,6 +125,7 @@ src/
 ├── screens/           Inicio, Guia, Simulador
 ├── components/        Fiacao, QuadroForcas, CarrosselPresets, ForcaDistancia, MiniSim, Secao, SeletorIdioma
 ├── useSimulador.ts    escolha GPU/CPU, loop de passo fixo, ponteiro, ações do painel
+├── velocidade.js      ritmo: passos por quadro em cada velocidade
 ├── physics.js         física de CPU (e referência para a GPU)
 ├── render.js          render WebGL do motor de CPU
 ├── camera.js          câmera compartilhada pelos dois renders (2D/3D, tela → mundo)

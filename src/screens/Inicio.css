@@ -62,7 +62,8 @@
 
 .inicio-leitura { min-height: 1.6em; margin: 0 2px; color: var(--text-2); font-size: 14px; }
 
-.inicio-sortear { justify-self: end; min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.inicio-controles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.inicio-controles .btn { min-height: 36px; padding: 6px 12px; font-size: 14px; }
 
 @media (max-width: 600px) {
   .inicio {

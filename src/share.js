@@ -8,6 +8,7 @@ const KEYS = {
   forceFactor: ['k', 1, 30],
   count: ['n', 500, 1000000], // na CPU, useSimulador ainda limita a 10 mil
   trail: ['t', 0, 0.9],
+  velocidade: ['v', 0.25, 10],
 };
 const CHAVES = { glow: 'g', colisao: 'x' }; // liga/desliga: 1 ou 0
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

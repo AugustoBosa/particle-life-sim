@@ -6,6 +6,7 @@ import { Fiacao } from '../components/Fiacao'
 import { QuadroForcas, rotulo } from '../components/QuadroForcas'
 import { CarrosselPresets, NOME } from '../components/CarrosselPresets'
 import { Inspecao } from '../components/Inspecao'
+import { Velocidade } from '../components/Velocidade'
 import { Secao } from '../components/Secao'
 import { MAX_CPU, MAX_GPU, NOMES_PRESETS, dims, useSimulador, type PresetNome } from '../useSimulador'
 import { menosMovimento } from '../movimento.js'
@@ -240,7 +241,7 @@ export function Simulador() {
           d: dims === 3 ? '3D' : '2D',
         })}
         {' · '}
-        <span ref={fpsRef}>–</span> FPS
+        <span ref={fpsRef}>– FPS</span>
       </p>
       {/* 2D ↔ 3D recarrega a página (o renderer é outro) */}
       <nav className="sim-modo" aria-label={tr('Modo de visualização', 'View mode')}>
@@ -334,6 +335,7 @@ export function Simulador() {
                 <span>{tr('Sortear', 'Shuffle')}</span>
               </button>
             </div>
+            <Velocidade valor={p.velocidade} aoMudar={(v) => acoes.definir('velocidade', v)} />
             <button type="button" className="btn btn-fantasma sim-copiar" onClick={copiar}>
               <Link2 className="ico" aria-hidden="true" />
               <span>{tr('Copiar link', 'Copy link')}</span>

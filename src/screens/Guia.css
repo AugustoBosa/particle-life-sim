@@ -28,6 +28,26 @@
 .guia-fiacao .quadro-mini figcaption { font-size: 0.8rem; line-height: 1.2; white-space: nowrap; width: max-content; justify-self: center; } /* mais larga que a tabela: transborda centrada */
 .guia-fiacao .fiacao .no text { font-size: 36px; } /* 1201px+: ~11,5px na tela */
 
+/* pausa e velocidade de todas as simulações: fica visível ao rolar */
+.guia-barra { position: sticky; top: var(--nav-h); z-index: 20; display: flex; align-items: center; gap: 20px; padding: 8px var(--gutter);
+  background: var(--bg); border-block: 1px solid var(--border); }
+.guia-barra .btn { min-width: 132px; }
+.guia-barra .velocidade { flex: 0 1 380px; min-width: 0; }
+.guia :is(button, a, canvas, input) { scroll-margin-top: calc(var(--nav-h) + 76px); } /* o foco não fica atrás da barra */
+
+.guia-inspecao { align-items: start; --h: clamp(320px, 34vw, 460px); }
+.guia-painel { padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-solid); min-width: 0; }
+.guia-painel .insp-lupa { aspect-ratio: 4 / 3; }
+
+.guia-recursos { padding: 56px var(--gutter); border-top: 1px solid var(--border); display: grid; gap: 24px; }
+.guia-recursos h2 { font-size: clamp(1.5rem, 2.6vw, 2.25rem); }
+.guia-recursos ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.guia-recursos a { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; height: 100%; align-content: start; padding: 16px;
+  border: 1px solid var(--border); border-radius: 14px; background: var(--surface-solid); text-decoration: none; color: var(--text); }
+.guia-recursos a:hover { border-color: var(--muted); }
+.guia-recursos a .ico { color: var(--accent); }
+.guia-recursos a span { grid-column: 2; color: var(--muted); }
+
 /* bloco "A tabela de regras": tabela editável com células de 24px (toque); a fiação perde ~3px de altura */
 .guia-tabela-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .guia-txt .guia-nota { font-size: 1rem; color: var(--muted); }
@@ -46,6 +66,12 @@
   .guia-bloco.inverso .guia-txt { order: 0; }
   .guia-vis { grid-template-columns: minmax(0, 1fr); --h: 280px; }
   .guia-fiacao .fiacao .no text { font-size: 55px; } /* fiação larga e baixa: fonte maior no viewBox para ~11px na tela */
+  .guia-barra { gap: 12px; }
+  .guia-barra .btn { min-width: 0; padding-inline: 12px; }
+  /* nome e valor em cima, slider embaixo: sobra largura em 320px */
+  .guia-barra .velocidade { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; }
+  .guia-barra .velocidade input { grid-row: 2; grid-column: 1 / -1; }
+  .guia-recursos { padding: 40px var(--gutter); }
   .guia-intro { padding: 36px var(--gutter) 28px; }
   .guia-fecho { padding: 40px var(--gutter); }
 }

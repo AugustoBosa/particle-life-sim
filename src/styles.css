@@ -78,6 +78,11 @@ input[type='range']::-moz-range-track { height: 4px; border-radius: 4px; backgro
 input[type='range']::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--accent); }
 input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--text); border: 2px solid var(--accent); }
 
+/* velocidade: nome, slider com paradas e valor numa linha */
+.velocidade { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; }
+.velocidade input { flex: 1; min-width: 0; }
+.velocidade-valor { min-width: 5ch; text-align: right; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
 /* chave liga/desliga: <button role="switch" aria-checked class="chave">texto<span class="trilho"/></button> */
 .chave { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; background: none; border: 0;
   color: var(--text); font: 500 14px var(--font); text-align: left; cursor: pointer; padding: 0; }

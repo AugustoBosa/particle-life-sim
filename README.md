@@ -18,12 +18,14 @@ Works on desktop and mobile, in Portuguese, English, Spanish, French, German and
 
 ## Features
 
-- **Three screens:** Home (background simulation and editable rules), How it works (guide with mini-simulations and the force × distance animation) and Simulator (full screen with a panel).
+- **Three screens:** Home (background simulation and editable rules), How it works (guide with mini-simulations, the force × distance animation, and blocks to pull, turn on collision and inspect forces) and Simulator (full screen with a panel).
 - **2D and 3D:** in 3D, drag rotates the camera and Shift + drag pulls particles. On mobile, the Rotate/Push button switches the gesture.
 - **Up to 1,000,000 particles** with WebGPU. Without WebGPU, the limit is 10,000 on the CPU.
 - **Editable rules:** through the wiring diagram or the force table (values from −1 to 1). Click adds 0.2, right click subtracts. On mobile, "Tap inverts" flips the sign.
 - **Inspect forces:** select a particle or an area and see, on the map and in a magnifier, the force from each neighbor, the sums (by color, rules, repulsion, friction, mouse, collision) and the net force. Each layer turns on and off. The area can stay fixed on the map or follow the particles.
 - **Collision (optional):** with the switch on, particles do not overlap.
+- **Speed:** from 0.25x to 10x, in the simulator and in the guide. It changes how many steps run per second, not the result. If the computer cannot reach the chosen speed, the counter shows the real one.
+- **Pause** on all three screens.
 - **Settings:** particles, colors (2 to 14), radius, friction, force, trail, collision and glow.
 - **Sharing:** "Copy link" stores the rules and settings in the URL. "Save image" downloads a PNG.
 - **Shortcuts:**
@@ -114,7 +116,7 @@ Quality is the worst of four measures: the two in the table and the same compari
 - React 19 + TypeScript + Vite, with a hash router (`#/`, `#/guia`, `#/sim`).
 - The **wiring diagram** is custom SVG: each color is a node, and each wire is a rule whose thickness follows its strength.
 - **i18n** is custom: `tr('texto em pt', 'text in en')` in the code, plus catalogs `src/locales/{de,es,fr,it}.ts` keyed by the English sentence. A test fails if any translation is missing.
-- The **share link** encodes count, colors, radius, friction, force, trail, glow, collision and the matrix in the URL `#`. Values are validated and clamped, because the link can come from anyone.
+- The **share link** encodes count, colors, radius, friction, force, trail, glow, collision, speed and the matrix in the URL `#`. Values are validated and clamped, because the link can come from anyone.
 
 ### Structure
 
@@ -123,6 +125,7 @@ src/
 ├── screens/           Inicio, Guia, Simulador (Home, How it works, Simulator)
 ├── components/        Fiacao (wiring), QuadroForcas (force table), CarrosselPresets, ForcaDistancia, MiniSim, Secao, SeletorIdioma
 ├── useSimulador.ts    GPU/CPU choice, fixed-step loop, pointer, panel actions
+├── velocidade.js      pacing: steps per frame at each speed
 ├── physics.js         CPU physics (and the reference for the GPU)
 ├── render.js          WebGL renderer for the CPU engine
 ├── camera.js          camera shared by both renderers (2D/3D, screen → world)

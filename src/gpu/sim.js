@@ -326,6 +326,7 @@ export function createGpuSim(device, dims) {
   return {
     get count() { return n; },
     get pos() { return buf.pos; },
+    get vel() { return buf.vel; },
     get info() { return buf.info; },
     // novas partículas; `estado` (opcional, formato de physics.createState) é copiado tal qual
     reset(count, colors, estado) {

@@ -11,7 +11,7 @@ type Alvo = {
   id: number; cor: number; pos: Vetor; vel: Vetor; vizinhas: { d: Vetor; f: Vetor; cor: number; atrai: boolean }[]
   porCor: Vetor[]; perto: Vetor; regras: Vetor; atrito: Vetor; ponteiro: Vetor; contato: Vetor; resultante: Vetor
 }
-type Captura = { n: number; dims: number; pos: Float32Array; cor: Uint8Array }
+type Captura = { n: number; dims: number; pos: Float32Array; vel: Float32Array; cor: Uint8Array }
 type Analise = { alvos: Alvo[]; centro: Vetor; media: Vetor; rMax: number; captura: Captura }
 export type Camera = {
   tiles(): [number, number][]
@@ -51,11 +51,14 @@ function camadasSalvas(): Record<Camada, boolean> {
   return c
 }
 
-export function criarInspecao(dims: 2 | 3) {
-  const camadas = camadasSalvas()
+// `salvar`: lê e grava as camadas escolhidas (o Guia usa as padrões e não mexe nas do simulador)
+export function criarInspecao(dims: 2 | 3, salvar = true) {
+  const camadas = salvar ? camadasSalvas() : { ...PADRAO }
   let area: { centro: Vetor; raio: number } | null = null
   let ids: number[] | null = null
   let analise: Analise | null = null, cheia = false
+  let passoDaAnalise = 0, atraso = 0 // câmera lenta: o mapa mostra posições entre dois passos, e as marcas acompanham
+  const visto = (t: Alvo) => t.pos.map((v, d) => v - t.vel[d] * atraso) as Vetor
   let versao = 0 // muda a cada seleção: captura antiga que chega depois é descartada
   let pendente = false, livreEm = 0, lidoEm = 0, escaladoEm = 0
   const escalas = { forca: 0, vizinha: 0, velocidade: 0 }
@@ -84,13 +87,14 @@ export function criarInspecao(dims: 2 | 3) {
     },
     alternar(k: Camada) {
       camadas[k] = !camadas[k]
+      if (!salvar) return
       try { localStorage.setItem(CHAVE, JSON.stringify(camadas)) } catch { /* vale só até recarregar */ }
     },
     // a cada quadro: desenha a última análise e pede a próxima quando a anterior terminou
     quadro(fonte: Fonte, p: Params) {
       const agora = performance.now()
       if (insp.ativo && insp.temSelecao && !pendente && agora >= livreEm) {
-        const v = versao, sel: Selecao = ids ? { ids } : area!
+        const v = versao, passo = p.passos, sel: Selecao = ids ? { ids } : area!
         pendente = true
         fonte.capturar(p, sel).then((c) => {
           pendente = false
@@ -98,11 +102,13 @@ export function criarInspecao(dims: 2 | 3) {
           const t = performance.now()
           analise = analisar(c, sel, p) as Analise | null
           cheia = !analise
+          passoDaAnalise = passo
           // área grande: a análise ocupa no máximo ~1/4 do tempo
           livreEm = performance.now() + 3 * (performance.now() - t)
           if (insp.segue && area && !ids && analise?.alvos.length) ids = analise.alvos.map((a) => a.id)
         }, () => { pendente = false })
       }
+      atraso = p.velocidade < 1 ? p.dt * (1 - p.fracao - (p.passos - passoDaAnalise)) : 0
       desenharMapa(fonte.cam)
       desenharLupa(fonte.cam)
       if (agora - lidoEm > 200) {
@@ -172,7 +178,7 @@ export function criarInspecao(dims: 2 | 3) {
       const [dx, dy] = proj(v), k = comp / escala
       seta(ctx, x, y, dx * k, dy * k, cor, g)
     }
-    const onde = a.alvos.map((t) => px(t.pos))
+    const onde = a.alvos.map((t) => px(visto(t)))
     a.alvos.forEach((t, i) => {
       const o = onde[i]
       if (!o) return
@@ -251,7 +257,7 @@ export function criarInspecao(dims: 2 | 3) {
     if (!camadas.mapa) {
       // só a marca da seleção
       for (const [ox, oy] of copias) for (const t of analise.alvos) {
-        const o = cam.paraTela([t.pos[0] + ox, t.pos[1] + oy, t.pos[2]])
+        const q = visto(t), o = cam.paraTela([q[0] + ox, q[1] + oy, q[2]])
         if (!o) continue
         ctx.strokeStyle = '#FFFFFF'
         ctx.lineWidth = 1.5
@@ -278,15 +284,15 @@ export function criarInspecao(dims: 2 | 3) {
     const longe = area && !ids ? area.raio : Math.max(0, ...alvos.map((t) => Math.hypot(...t.pos.map((v, d) => min(v - centro[d])))))
     const meio = Math.min(0.5, longe + rMax * 1.1), k = Math.min(w, h) / 2 / meio
     const [dir, cima] = cam.eixos()
-    const px = (p: ArrayLike<number>, i = 0): [number, number] => {
-      const x = min(p[i] - centro[0]), y = min(p[i + 1] - centro[1]), z = min(p[i + 2] - centro[2])
+    const px = (p: ArrayLike<number>, i = 0, v?: ArrayLike<number>): [number, number] => {
+      const em = (d: number) => min(p[i + d] - (v ? v[i + d] * atraso : 0) - centro[d]), x = em(0), y = em(1), z = em(2)
       return [w / 2 + (x * dir[0] + y * dir[1] + z * dir[2]) * k, h / 2 - (x * cima[0] + y * cima[1] + z * cima[2]) * k]
     }
     const cores = paleta(alvos[0].porCor.length)
     ctx.globalAlpha = 0.75
     for (let i = 0; i < c.n; i++) {
       if (dims === 3 && Math.abs(min(c.pos[i * 3 + 2] - centro[2])) > meio) continue
-      const [x, y] = px(c.pos, i * 3)
+      const [x, y] = px(c.pos, i * 3, c.vel)
       if (x < -4 || y < -4 || x > w + 4 || y > h + 4) continue
       ctx.fillStyle = cores[c.cor[i]]
       ctx.beginPath()
