@@ -4,12 +4,16 @@ const KEYS = {
   rMax: ['r', 0.02, 0.3],
   frictionHalfLife: ['f', 0.005, 0.2],
   forceFactor: ['k', 1, 30],
+  count: ['n', 500, 1000000], // na CPU, useSimulador ainda limita a 10 mil
+  trail: ['t', 0, 0.9],
 };
+const CHAVES = { glow: 'g', colisao: 'x' }; // liga/desliga: 1 ou 0
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export function encode(params) {
   const q = new URLSearchParams();
   for (const [key, [short]] of Object.entries(KEYS)) q.set(short, params[key]);
+  for (const [key, short] of Object.entries(CHAVES)) q.set(short, params[key] ? 1 : 0);
   q.set('m', Array.from(params.matrix, (v) => Math.round(v * 100)).join('_'));
   return q.toString();
 }
@@ -26,5 +30,7 @@ export function decode(hash) {
     const v = Number(q.get(short));
     if (q.has(short) && Number.isFinite(v)) out[key] = clamp(v, lo, hi);
   }
+  if (out.count) out.count = Math.round(out.count);
+  for (const [key, short] of Object.entries(CHAVES)) if (['0', '1'].includes(q.get(short))) out[key] = q.get(short) === '1';
   return out;
 }

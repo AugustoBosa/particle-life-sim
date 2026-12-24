@@ -206,6 +206,7 @@ export function createGpuRenderer(device, canvas, dims, sim) {
 
   return {
     draw,
+    cam,
     paraMundo: cam.paraMundo,
     interagir(p) { cam.travar(!!p); ponteiro = p; },
     resetCamera: cam.reset,

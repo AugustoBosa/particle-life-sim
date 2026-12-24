@@ -5,6 +5,8 @@ import { createGpuMotor, iniciarGpu } from './gpu/index.js'
 import { PRESETS } from './presets.js'
 import { encode, decode } from './share.js'
 import { clamp1 } from './cores'
+import { capturarCpu } from './vetores.js'
+import { criarInspecao, type Fonte, type Vetor } from './inspecao'
 
 export type Params = {
   count: number
@@ -17,6 +19,7 @@ export type Params = {
   subtract: boolean
   trail: number
   glow: boolean
+  colisao: boolean
   matrix: Float32Array
   empurrar: boolean // 3D: arrastar puxa/empurra em vez de girar (toque não tem Shift)
   pointer: Ponteiro | null
@@ -32,7 +35,7 @@ export const MAX_CPU = 10_000
 export const MAX_GPU = 1_000_000
 
 // Motor = física + desenho. CPU: physics.js + Three.js/WebGL. GPU: gpu/ (WebGPU, posições ficam na GPU).
-type Motor = {
+type Motor = Fonte & {
   reset(p: Params): void
   // false = quadro pulado (GPU ocupada); `forcar` desenha mesmo assim (captura de imagem)
   frame(p: Params, passos: number, forcar?: boolean): boolean | void
@@ -53,6 +56,9 @@ function motorCpu(canvas: HTMLCanvasElement): Motor {
       renderer.draw(estado, p)
     },
     passo: (p) => step(estado, p),
+    cam: renderer.cam as unknown as Motor['cam'],
+    capturar: async () => capturarCpu(estado),
+    posicoes: async () => ({ pos: estado.pos, passo: dims }),
     paraMundo: renderer.paraMundo,
     interagir: renderer.interagir,
     resetCamera: renderer.resetCamera,
@@ -63,7 +69,7 @@ function motorCpu(canvas: HTMLCanvasElement): Motor {
 function paramsIniciais(): Params {
   const p: Params = {
     count: 5000, colors: 6, rMax: dims === 3 ? 0.1 : 0.05, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
-    paused: false, subtract: false, trail: 0, glow: true, matrix: randomMatrix(6), empurrar: false, pointer: null,
+    paused: false, subtract: false, trail: 0, glow: true, colisao: false, matrix: randomMatrix(6), empurrar: false, pointer: null,
   }
   // link compartilhado (#/sim?c=… ou o antigo #c=…) tem prioridade sobre a matriz aleatória
   return Object.assign(p, decode(location.hash) ?? {})
@@ -76,6 +82,9 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
   const params = useRef<Params>(null as unknown as Params)
   if (!params.current) params.current = paramsIniciais()
   const motor = useRef<Motor | null>(null)
+  const inspRef = useRef<ReturnType<typeof criarInspecao>>(null)
+  if (!inspRef.current) inspRef.current = criarInspecao(dims)
+  const insp = inspRef.current
   const [gpu, setGpu] = useState<boolean | null>(null) // null: ainda decidindo
   const [versao, atualizar] = useReducer((n: number) => n + 1, 0)
 
@@ -97,6 +106,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
         frames++
         acc -= passos * STEP_MS
       }
+      insp.quadro(motor.current!, p)
       if (now - desde >= 500) {
         if (fpsEl?.current) fpsEl.current.textContent = String(Math.round((frames * 1000) / (now - desde)))
         frames = 0
@@ -108,7 +118,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
     iniciarGpu().then((device) => {
       if (cancelado) return device?.destroy()
       // o canvas só aceita um tipo de contexto: o motor é escolhido uma vez, antes de desenhar
-      motor.current = device ? createGpuMotor(device, cv, dims) : motorCpu(cv)
+      motor.current = device ? (createGpuMotor(device, cv, dims) as unknown as Motor) : motorCpu(cv)
       if (!device) p.count = Math.min(p.count, MAX_CPU)
       motor.current.reset(p)
       // em dev: acesso ao motor pelo console (verificação GPU × CPU, medições)
@@ -125,15 +135,56 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
       p.pointer = { x: w.x, y: w.y, z: w.z, sinal, raio: RAIO_PONTEIRO }
       motor.current!.interagir({ ...w, sinal, raio: RAIO_PONTEIRO })
     }
+    // modo Inspecionar: clique escolhe a partícula; em "Área", arrastar a partir do centro define o raio
+    let toque: { id: number; x: number; y: number; centro: Vetor | null } | null = null
+    const achar = async (x: number, y: number) => {
+      const m = motor.current!, { pos, passo } = await m.posicoes()
+      const id = m === motor.current ? m.cam.escolher(x, y, pos, passo) : -1
+      return id < 0 ? null : { id, pos: [pos[id * passo], pos[id * passo + 1], dims === 3 ? pos[id * passo + 2] : 0] as Vetor }
+    }
+    const inspDescer = (e: PointerEvent) => {
+      if (toque || e.button !== 0) return
+      // 3D com área já marcada: arrastar gira a câmera (limpar a seleção para marcar outra)
+      if (dims === 3 && insp.tipo === 'area' && insp.temSelecao) return
+      const t = (toque = { id: e.pointerId, x: e.clientX, y: e.clientY, centro: null as Vetor | null })
+      if (insp.tipo === 'particula') return
+      cv.setPointerCapture(e.pointerId)
+      const cam = motor.current!.cam
+      cam.travar(true)
+      if (dims === 2) {
+        const w = motor.current!.paraMundo(e.clientX, e.clientY)
+        t.centro = [w.x, w.y, 0]
+      } else achar(e.clientX, e.clientY).then((a) => { if (a) t.centro = a.pos })
+    }
+    const inspMover = (e: PointerEvent) => {
+      if (e.pointerId !== toque?.id || insp.tipo === 'particula' || !toque.centro) return
+      const px = Math.hypot(e.clientX - toque.x, e.clientY - toque.y)
+      if (px > 4) insp.selecionarArea(toque.centro, Math.min(0.5, px / motor.current!.cam.escala(toque.centro)))
+    }
+    const inspSubir = (e: PointerEvent) => {
+      const t = toque
+      if (e.pointerId !== t?.id) return
+      toque = null
+      motor.current?.cam.travar(false)
+      if (e.type === 'pointercancel' || insp.tipo === 'area' || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 5) return
+      achar(e.clientX, e.clientY).then((a) => { if (a && insp.ativo) insp.selecionar(a.id) })
+    }
+
     const descer = (e: PointerEvent) => {
+      // com Shift dá para puxar também durante a inspeção (e ver a força do mouse)
+      if (motor.current && insp.ativo && !e.shiftKey) return inspDescer(e)
       if (!motor.current || ativo !== -1 || (dims === 3 && !e.shiftKey && !p.empurrar)) return
       ativo = e.pointerId
       sinal = (e.button === 2 ? -1 : 1) * (p.subtract ? -1 : 1)
       cv.setPointerCapture(e.pointerId)
       mover(e)
     }
-    const arrastar = (e: PointerEvent) => { if (e.pointerId === ativo) mover(e) }
+    const arrastar = (e: PointerEvent) => {
+      inspMover(e)
+      if (e.pointerId === ativo) mover(e)
+    }
     const subir = (e: PointerEvent) => {
+      inspSubir(e)
       if (e.pointerId !== ativo) return
       ativo = -1
       p.pointer = null
@@ -158,13 +209,19 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
       motor.current?.dispose()
       motor.current = null
     }
-  }, [canvas, fpsEl])
+  }, [canvas, fpsEl, insp])
 
   const p = params.current
   const acoes = {
     reset() {
       if (p.matrix.length !== p.colors ** 2) p.matrix = randomMatrix(p.colors)
       motor.current?.reset(p)
+      insp.limpar() // as partículas são outras
+      atualizar()
+    },
+    inspecionar(sim: boolean) {
+      insp.ativo = sim
+      if (!sim) insp.limpar()
       atualizar()
     },
     randomize() {
@@ -228,5 +285,5 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl?
     },
   }
 
-  return { params: p, acoes, versao, gpu }
+  return { params: p, acoes, versao, gpu, insp }
 }

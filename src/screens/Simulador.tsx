@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Camera, ChevronDown, Hand, Link2, Move3d, Rotate3d, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, Shuffle, StepForward } from 'lucide-react'
+import { Camera, ChevronDown, Hand, Link2, Move3d, Rotate3d, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, ScanSearch, Shuffle, StepForward } from 'lucide-react'
 import { num, tr } from '../i18n'
 import { Fiacao } from '../components/Fiacao'
 import { QuadroForcas } from '../components/QuadroForcas'
 import { CarrosselPresets } from '../components/CarrosselPresets'
+import { Inspecao } from '../components/Inspecao'
 import { Secao } from '../components/Secao'
 import { MAX_CPU, MAX_GPU, NOMES_PRESETS, dims, useSimulador, type PresetNome } from '../useSimulador'
 import { DENSIDADE_REF } from '../physics.js'
@@ -73,7 +74,8 @@ export function Simulador() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // a re-renderização vem do `versao` interno do hook a cada ação; não é preciso lê-lo aqui
   const fpsRef = useRef<HTMLElement>(null)
-  const { params: p, acoes, gpu } = useSimulador(canvasRef, fpsRef)
+  const mapaRef = useRef<HTMLCanvasElement>(null) // vetores do modo Inspecionar
+  const { params: p, acoes, gpu, insp } = useSimulador(canvasRef, fpsRef)
   const [presetAtual, setPresetAtual] = useState<PresetNome | null>(null)
   const [info, setInfo] = useState('')
   const [aviso, setAviso] = useState('')
@@ -97,6 +99,10 @@ export function Simulador() {
     acoes.randomize()
     setPresetAtual(null)
   }
+  const inspecionar = (sim: boolean) => {
+    acoes.inspecionar(sim)
+    if (sim) setRecolhido(false) // as opções ficam no painel
+  }
   const copiar = async () => {
     const ok = await acoes.compartilhar()
     setAviso(ok ? tr('Link copiado', 'Link copied') : tr('Link na barra de endereço', 'Link in the address bar'))
@@ -116,7 +122,12 @@ export function Simulador() {
     if (document.querySelector('dialog[open]')) return
     // espaço num botão já dispara o clique dele: não duplica
     if (e.key === ' ' && alvo?.closest('button, a')) return
-    if (e.key === ' ') {
+    if (e.key === 'Escape' && insp.ativo) {
+      if (insp.temSelecao) insp.limpar()
+      else inspecionar(false)
+    } else if (e.key === 'i' || e.key === 'I') {
+      inspecionar(!insp.ativo)
+    } else if (e.key === ' ') {
       e.preventDefault()
       acoes.alternarPausa()
     } else if (e.key === 'ArrowRight') {
@@ -138,6 +149,8 @@ export function Simulador() {
     return () => window.removeEventListener('keydown', ouvir)
   }, [])
 
+  const dicaInspecao = tr('Selecione no mapa · Shift+arrastar puxa · Esc limpa', 'Select on the map · Shift+drag pulls · Esc clears')
+
   return (
     <section className="sim" aria-label={tr('Simulador', 'Simulator')}>
       <canvas
@@ -146,6 +159,7 @@ export function Simulador() {
         role="img"
         aria-label={tr('Simulação de partículas em tela cheia', 'Full-screen particle simulation')}
       />
+      <canvas ref={mapaRef} className="sim-vetores" aria-hidden="true" />
       <p className="sim-contador">
         {tr('{n} partículas · {c} cores · {d}', '{n} particles · {c} colors · {d}', {
           n: num(p.count),
@@ -177,10 +191,16 @@ export function Simulador() {
       </button>
       {dims === 3 ? (
         <div className="sim-camera">
+          <button type="button" className="btn btn-fantasma sim-inspecionar" aria-pressed={insp.ativo} onClick={() => inspecionar(!insp.ativo)}>
+            <ScanSearch className="ico" aria-hidden="true" />
+            <span>{tr('Inspecionar', 'Inspect')}</span>
+          </button>
           <span>
-            {p.empurrar
-              ? tr('Arraste para puxar · botão direito empurra', 'Drag to pull · right button pushes')
-              : tr('Arraste para girar · Shift+arrastar puxa · role para aproximar', 'Drag to rotate · Shift+drag pulls · scroll to zoom')}
+            {insp.ativo
+              ? dicaInspecao
+              : p.empurrar
+                ? tr('Arraste para puxar · botão direito empurra', 'Drag to pull · right button pushes')
+                : tr('Arraste para girar · Shift+arrastar puxa · role para aproximar', 'Drag to rotate · Shift+drag pulls · scroll to zoom')}
           </span>
           <button
             type="button"
@@ -198,7 +218,11 @@ export function Simulador() {
         </div>
       ) : (
         <div className="sim-camera">
-          <span>{tr('Arraste para puxar · botão direito empurra', 'Drag to pull · right button pushes')}</span>
+          <button type="button" className="btn btn-fantasma sim-inspecionar" aria-pressed={insp.ativo} onClick={() => inspecionar(!insp.ativo)}>
+            <ScanSearch className="ico" aria-hidden="true" />
+            <span>{tr('Inspecionar', 'Inspect')}</span>
+          </button>
+          <span>{insp.ativo ? dicaInspecao : tr('Arraste para puxar · botão direito empurra', 'Drag to pull · right button pushes')}</span>
         </div>
       )}
       <div className={`aviso${aviso ? ' on' : ''}`} role="status" aria-live="polite">
@@ -213,6 +237,11 @@ export function Simulador() {
         </button>
 
         <div className="sim-painel-corpo" id="sim-corpo">
+          {insp.ativo && (
+            <Secao chave="inspecionar" titulo={tr('Inspecionar', 'Inspect')}>
+              <Inspecao insp={insp} mapa={mapaRef} dims={dims} />
+            </Secao>
+          )}
           <Secao chave="controles" titulo={tr('Controles', 'Controls')}>
             <div className="sim-acoes">
               <button type="button" className="btn btn-primario sim-acao" onClick={() => acoes.alternarPausa()}>
@@ -348,6 +377,19 @@ export function Simulador() {
               <button
                 type="button"
                 role="switch"
+                aria-checked={p.colisao}
+                className="chave"
+                onClick={() => acoes.definir('colisao', !p.colisao)}
+              >
+                <span>
+                  {tr('Colisão', 'Collision')}
+                  <small>{tr('As partículas não se sobrepõem; alguns padrões mudam', 'Particles do not overlap; some patterns change')}</small>
+                </span>
+                <span className="trilho" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                role="switch"
                 aria-checked={p.subtract}
                 className="chave"
                 onClick={() => acoes.definir('subtract', !p.subtract)}
@@ -412,6 +454,12 @@ export function Simulador() {
                 <span className="sim-teclas">
                   {dims === 3 && <kbd>Shift</kbd>}
                   <kbd>{tr('botão direito', 'right button')}</kbd>
+                </span>
+              </li>
+              <li>
+                {tr('Inspecionar forças', 'Inspect forces')}
+                <span className="sim-teclas">
+                  <kbd>I</kbd>
                 </span>
               </li>
               <li>

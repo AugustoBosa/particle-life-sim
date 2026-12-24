@@ -22,12 +22,15 @@ Works on desktop and mobile, in Portuguese, English, Spanish, French, German and
 - **2D and 3D:** in 3D, drag rotates the camera and Shift + drag pulls particles. On mobile, the Rotate/Push button switches the gesture.
 - **Up to 1,000,000 particles** with WebGPU. Without WebGPU, the limit is 10,000 on the CPU.
 - **Editable rules:** through the wiring diagram or the force table (values from −1 to 1). Click adds 0.2, right click subtracts. On mobile, "Tap inverts" flips the sign.
-- **Settings:** particles, colors (2 to 8), radius, friction, force, trail and glow.
+- **Inspect forces:** select a particle or an area and see, on the map and in a magnifier, the force from each neighbor, the sums (by color, rules, repulsion, friction, mouse, collision) and the net force. Each layer turns on and off. The area can stay fixed on the map or follow the particles.
+- **Collision (optional):** with the switch on, particles do not overlap.
+- **Settings:** particles, colors (2 to 8), radius, friction, force, trail, collision and glow.
 - **Sharing:** "Copy link" stores the rules and settings in the URL. "Save image" downloads a PNG.
 - **Shortcuts:**
   - Space pauses, → steps once.
   - R resets, M randomizes the rules.
   - 1–9 and 0 apply the behaviors.
+  - I toggles Inspect mode, Esc clears the selection.
 
 ## How it works (technical)
 
@@ -45,6 +48,10 @@ Each step, `v = v · friction + F · rMax · force · dt`, then `p += v · dt`. 
 
 **Automatic density.** Above 10,000 particles the effective radius shrinks to `rMax · (10000/n)^(1/dims)`. Each particle then keeps the same number of neighbors it had at 10,000. Without this, a million particles would collapse into one mass and stall. The result is more structures, each one smaller.
 
+**Collision.** After moving, particles closer than the diameter (0.1 of the radius, smaller if they would not all fit) are pushed apart, half each, in 10 iterations per step. The velocity gets the same correction, and nothing moves more than 0.2 diameters per step, so patterns run slower. In Snakes, particles closer than 0.9 diameters to a neighbor drop from over 80% to under 5%.
+
+**Inspect mode vectors.** All forces share one unit, the change in velocity per step, and a test checks that their sum equals what the step applies. Collision is the exception: its arrow shows the correction from the last step. On the GPU, only the targets (up to 300) and the particles within their reach are copied to the CPU.
+
 ### Two engines, one physics
 
 | | GPU (default when WebGPU is available) | CPU (fallback) |
@@ -55,7 +62,7 @@ Each step, `v = v · friction + F · rMax · force · dt`, then `p += v · dt`. 
 | Rendering | Instanced quads that read the storage buffer directly, with no copy back to the CPU | `THREE.Points` |
 
 - `?cpu` in the URL forces the CPU engine.
-- Both engines give the same result: `src/gpu/checar.js` compares 3 GPU steps with the CPU (300 particles, 2D and 3D, with and without the pointer), with a difference of ~5e-8.
+- Both engines give the same result: `src/gpu/checar.js` compares 3 GPU steps with the CPU (300 particles, 2D and 3D, with and without the pointer, with and without collision), with a difference below 1e-6.
 - Drawing is the same in both engines:
   - 2D: orthographic camera, and only the visible torus copies are drawn, so the screen fills without stretching.
   - 3D: perspective camera, OrbitControls, a wireframe cube and depth fog.
@@ -77,12 +84,14 @@ Measured on an Intel Iris Xe (integrated GPU), in 2D, at 60 steps per second. Ti
 
 The bottleneck is the physics. Patterns that pack particles together, such as Snakes, have many more neighbors per particle. Dedicated GPUs go further.
 
+With collision, in Snakes: 60 FPS at 10,000 particles and 13 FPS at 100,000 (21 without collision). The physics costs about 1.8 times more.
+
 ### Interface
 
 - React 19 + TypeScript + Vite, with a hash router (`#/`, `#/guia`, `#/sim`).
 - The **wiring diagram** is custom SVG: each color is a node, and each wire is a rule whose thickness follows its strength.
 - **i18n** is custom: `tr('texto em pt', 'text in en')` in the code, plus catalogs `src/locales/{de,es,fr,it}.ts` keyed by the English sentence. A test fails if any translation is missing.
-- The **share link** encodes colors, radius, friction, force and the matrix in the URL `#`. Values are validated and clamped, because the link can come from anyone.
+- The **share link** encodes count, colors, radius, friction, force, trail, glow, collision and the matrix in the URL `#`. Values are validated and clamped, because the link can come from anyone.
 
 ### Structure
 
@@ -95,6 +104,8 @@ src/
 ├── render.js          WebGL renderer for the CPU engine
 ├── camera.js          camera shared by both renderers (2D/3D, screen → world)
 ├── gpu/               WebGPU physics and rendering; checar.js and medir.js are dev tools
+├── vetores.js         forces on each particle, for Inspect mode
+├── inspecao.ts        selection and vector drawing (map and magnifier)
 ├── sim2d.js           mini-simulations on Home and How it works
 ├── presets.js         the 10 behaviors
 ├── share.js           share link

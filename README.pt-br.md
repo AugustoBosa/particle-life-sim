@@ -22,12 +22,15 @@ Funciona no PC e no celular, em português, inglês, espanhol, francês, alemão
 - **2D e 3D:** no 3D, arrastar gira a câmera e Shift + arrastar puxa as partículas. No celular, o botão Girar/Empurrar troca o gesto.
 - **Até 1.000.000 de partículas** com WebGPU. Sem WebGPU, o limite é 10.000 na CPU.
 - **Regras editáveis:** pela fiação ou pela tabela de forças (valores de −1 a 1). Clique soma 0,2, botão direito subtrai. No celular, "Toque inverte" troca o sinal.
-- **Ajustes:** partículas, cores (2 a 8), raio, atrito, força, rastro e brilho.
+- **Inspecionar forças:** selecione uma partícula ou uma área e veja, no mapa e numa lupa, a força de cada vizinha, as somas (por cor, regras, repulsão, atrito, mouse, colisão) e a resultante. Cada camada liga e desliga. A área pode ficar fixa no mapa ou seguir as partículas.
+- **Colisão (opcional):** com a chave ligada, as partículas não se sobrepõem.
+- **Ajustes:** partículas, cores (2 a 8), raio, atrito, força, rastro, colisão e brilho.
 - **Compartilhar:** "Copiar link" grava as regras e os ajustes na URL. "Salvar imagem" baixa um PNG.
 - **Atalhos:**
   - Espaço pausa, → avança um passo.
   - R reseta, M sorteia as regras.
   - 1–9 e 0 aplicam os comportamentos.
+  - I liga o modo Inspecionar, Esc limpa a seleção.
 
 ## Como funciona (técnico)
 
@@ -45,6 +48,10 @@ A cada passo, `v = v · atrito + F · rMax · força · dt` e depois `p += v · 
 
 **Densidade automática.** Acima de 10.000 partículas o raio efetivo encolhe para `rMax · (10000/n)^(1/dims)`. Assim cada partícula continua com o mesmo número de vizinhas que tinha com 10.000. Sem isso, 1 milhão de partículas viraria uma massa só e travaria. O resultado são mais estruturas, só que menores.
 
+**Colisão.** Depois de mover, quem está mais perto que o diâmetro (0,1 do raio, menor se não couberem todas) é afastado, meio a meio, em 10 repetições por passo. A velocidade recebe a mesma correção, e ninguém anda mais que 0,2 diâmetro por passo, então os padrões ficam mais lentos. Em Cobras, as partículas a menos de 0,9 diâmetro da vizinha caem de mais de 80% para menos de 5%.
+
+**Vetores do modo Inspecionar.** Todas as forças estão na mesma unidade, a mudança de velocidade por passo, e um teste confere que a soma é igual ao que o passo aplica. A exceção é a colisão: a seta mostra a correção do último passo. Na GPU, só os alvos (até 300) e quem está ao alcance deles são copiados para a CPU.
+
 ### Dois motores, mesma física
 
 | | GPU (padrão quando há WebGPU) | CPU (reserva) |
@@ -55,7 +62,7 @@ A cada passo, `v = v · atrito + F · rMax · força · dt` e depois `p += v · 
 | Render | Quads instanciados que leem o storage buffer direto, sem cópia de volta para a CPU | `THREE.Points` |
 
 - `?cpu` na URL força o motor de CPU.
-- Os dois motores dão o mesmo resultado: `src/gpu/checar.js` compara 3 passos da GPU com a CPU (300 partículas, 2D e 3D, com e sem ponteiro), com diferença de ~5e-8.
+- Os dois motores dão o mesmo resultado: `src/gpu/checar.js` compara 3 passos da GPU com a CPU (300 partículas, 2D e 3D, com e sem ponteiro, com e sem colisão), com diferença abaixo de 1e-6.
 - O desenho é do mesmo jeito nos dois motores:
   - 2D: câmera ortográfica, e só as cópias visíveis do toro são desenhadas, para preencher a tela sem distorcer.
   - 3D: câmera em perspectiva, OrbitControls, cubo de arame e névoa de profundidade.
@@ -77,12 +84,14 @@ Medido num Intel Iris Xe (GPU integrada), em 2D, a 60 passos por segundo. Os tem
 
 O gargalo é a física. Padrões que amontoam partículas, como Cobras, têm muito mais vizinhas por partícula. Placas dedicadas vão mais longe.
 
+Com colisão, em Cobras: 60 FPS com 10.000 partículas e 13 FPS com 100.000 (21 sem colisão). A física custa cerca de 1,8 vez mais.
+
 ### Interface
 
 - React 19 + TypeScript + Vite, com hash router (`#/`, `#/guia`, `#/sim`).
 - A **fiação** é um SVG próprio: cada cor é um nó, e cada fio é uma regra com espessura proporcional à força.
 - O **i18n** é próprio: `tr('texto em pt', 'text in en')` no código e catálogos `src/locales/{de,es,fr,it}.ts` indexados pela frase em inglês. Um teste falha se faltar alguma tradução.
-- O **link compartilhável** codifica cores, raio, atrito, força e matriz no `#` da URL. Os valores são validados e limitados, porque o link pode vir de qualquer pessoa.
+- O **link compartilhável** codifica quantidade, cores, raio, atrito, força, rastro, brilho, colisão e matriz no `#` da URL. Os valores são validados e limitados, porque o link pode vir de qualquer pessoa.
 
 ### Estrutura
 
@@ -95,6 +104,8 @@ src/
 ├── render.js          render WebGL do motor de CPU
 ├── camera.js          câmera compartilhada pelos dois renders (2D/3D, tela → mundo)
 ├── gpu/               física e render WebGPU; checar.js e medir.js são ferramentas de dev
+├── vetores.js         forças de cada partícula, para o modo Inspecionar
+├── inspecao.ts        seleção e desenho dos vetores (mapa e lupa)
 ├── sim2d.js           mini-simulações do Início e do Guia
 ├── presets.js         os 10 comportamentos
 ├── share.js           link compartilhável

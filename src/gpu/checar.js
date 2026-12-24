@@ -11,13 +11,14 @@ export async function checar() {
   params.paused = true;
   const dims = new URLSearchParams(location.search).has('3d') ? 3 : 2;
   const out = [];
-  for (const comPonteiro of [false, true]) {
+  for (const [comPonteiro, colisao] of [[false, false], [true, false], [false, true], [true, true]]) {
     const s = createState(300, 3, dims);
     for (let k = 0; k < s.vel.length; k++) s.vel[k] = (Math.random() - 0.5) * 0.01;
     const P = {
       matrix: new Float32Array([0.5, -0.3, 0.8, -1, 0.2, 0.6, 0.1, -0.7, 1]), colors: 3, count: 300,
       rMax: 0.1, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
       pointer: comPonteiro ? { x: 0.4, y: 0.5, z: 0.5, sinal: -1, raio: 0.2 } : null,
+      colisao,
     };
     motor.reset({ ...params, count: 300, colors: 3 }, s);
     const ref = { ...s, pos: s.pos.slice(), vel: s.vel.slice() };
@@ -30,7 +31,7 @@ export async function checar() {
       erroVel = Math.max(erroVel, Math.abs(g.vel[i * 4 + d] - ref.vel[i * dims + d]));
       maiorVel = Math.max(maiorVel, Math.abs(ref.vel[i * dims + d]));
     }
-    out.push({ dims, comPonteiro, erroPos, erroVel, maiorVel, ok: erroPos < 1e-4 && erroVel < 1e-4 });
+    out.push({ dims, comPonteiro, colisao, erroPos, erroVel, maiorVel, ok: erroPos < 1e-4 && erroVel < 1e-4 });
   }
   motor.reset(params);
   params.paused = pausado;

@@ -103,6 +103,7 @@ export function createRenderer(canvas, dims) {
       renderer.clearDepth();
       renderer.render(scene, camera);
     },
+    cam,
     paraMundo: cam.paraMundo,
     interagir(ponteiro) {
       cam.travar(!!ponteiro);

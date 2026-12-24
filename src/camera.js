@@ -67,6 +67,43 @@ export function createCamera(canvas, dims) {
       raycaster.ray.closestPointToPoint(CENTRO, alvo).clampScalar(0, 1);
       return { x: alvo.x, y: alvo.y, z: alvo.z, vx: alvo.x, vy: alvo.y };
     },
+    // ponto do mundo → pixels CSS da janela (null se está atrás da câmera)
+    paraTela(p) {
+      alvo.set(p[0], p[1], p[2]).project(camera);
+      if (alvo.z > 1) return null;
+      return [((alvo.x + 1) / 2) * canvas.clientWidth, ((1 - alvo.y) / 2) * canvas.clientHeight];
+    },
+    // direções "direita" e "para cima" da tela no mundo: projetam qualquer vetor em 2D
+    eixos() {
+      const e = camera.matrixWorld.elements;
+      return [[e[0], e[1], e[2]], [e[4], e[5], e[6]]];
+    },
+    // pixels por unidade do mundo na profundidade de p
+    escala(p) {
+      if (!is3d) return canvas.clientWidth / (camera.right - camera.left);
+      const z = -alvo.set(p[0], p[1], p[2]).applyMatrix4(camera.matrixWorldInverse).z;
+      return (canvas.clientHeight * camera.projectionMatrix.elements[5]) / 2 / Math.max(z, 0.01);
+    },
+    // índice da partícula sob o cursor. 2D: a mais próxima (com wrap). 3D: a mais próxima da linha do cursor;
+    // entre as que estão praticamente sobre a linha, a da frente.
+    escolher(clientX, clientY, pos, passo) {
+      const w = this.paraMundo(clientX, clientY);
+      let melhor = -1, menor = Infinity;
+      for (let i = 0; i * passo < pos.length; i++) {
+        const x = pos[i * passo], y = pos[i * passo + 1];
+        let nota;
+        if (is3d) {
+          alvo.set(x, y, pos[i * passo + 2]);
+          const d2 = raycaster.ray.distanceSqToPoint(alvo);
+          nota = d2 < 0.0001 ? alvo.distanceTo(camera.position) - 100 : d2;
+        } else {
+          const dx = x - w.x, dy = y - w.y;
+          nota = (dx - Math.round(dx)) ** 2 + (dy - Math.round(dy)) ** 2;
+        }
+        if (nota < menor) { menor = nota; melhor = i; }
+      }
+      return melhor;
+    },
     // durante o gesto de puxar/empurrar a câmera não gira
     travar(sim) {
       if (!controls) return;
