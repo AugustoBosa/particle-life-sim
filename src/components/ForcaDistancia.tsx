@@ -58,13 +58,11 @@ const casos = () => [
   },
 ]
 
-// `pausado`: pausa da página inteira; o botão da animação continua valendo só para ela
-export function ForcaDistancia({ pausado = false }: { pausado?: boolean }) {
+export function ForcaDistancia() {
   const lista = casos()
   const [caso, setCaso] = useState(0)
   const [r, setR] = useState(0.6)
   const [tocando, setTocando] = useState(() => !menosMovimento())
-  useEffect(() => setTocando(!pausado), [pausado])
   const tRef = useRef(0) // ms acumulados no caso atual
 
   // roteiro: a distância oscila o tempo todo e o caso troca a cada DURACAO

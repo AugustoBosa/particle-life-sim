@@ -25,7 +25,7 @@ Funciona no PC e no celular, em português, inglês, espanhol, francês, alemão
 - **Inspecionar forças:** selecione uma partícula ou uma área e veja, no mapa e numa lupa, a força de cada vizinha, as somas (por cor, regras, repulsão, atrito, mouse, colisão) e a resultante. Cada camada liga e desliga. A área pode ficar fixa no mapa ou seguir as partículas.
 - **Colisão (opcional):** com a chave ligada, as partículas não se sobrepõem.
 - **Velocidade:** de 0,25x a 10x, no simulador. Muda quantos passos rodam por segundo, não o resultado. Se o computador não alcança a velocidade escolhida, o contador mostra a real.
-- **Pausa** nas três telas.
+- **Pausa** no Início e no simulador.
 - **Ajustes:** partículas, cores (2 a 14), raio, atrito, força, rastro, colisão e brilho.
 - **Compartilhar:** "Copiar link" grava as regras e os ajustes na URL. "Salvar imagem" baixa um PNG.
 - **Atalhos:**

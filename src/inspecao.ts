@@ -36,7 +36,7 @@ export const corVetor = () => ({
 })
 const PADRAO = {
   resultante: true, vizinhas: true, vizinhasArea: false, media: true, alcance: true, ligacoes: false, porCor: false, perto: false, regras: false,
-  atrito: false, ponteiro: false, contato: false, velocidade: false, mapa: true, lupa: true,
+  atrito: false, ponteiro: false, contato: false, velocidade: false, mapa: true,
 }
 export type Camada = keyof typeof PADRAO
 export type Leitura = { estado: 'vazio' | 'cheia' | 'ok'; alvos: number; vizinhas: number; resultante: number; vez: number }

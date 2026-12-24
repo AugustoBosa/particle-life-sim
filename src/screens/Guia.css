@@ -32,11 +32,7 @@
 /* o espaço à direita equilibra a das bolinhas: as células ficam no eixo da fiação */
 .guia-fiacao .quadro-grade { grid-template-columns: 12px repeat(var(--n), 36px); padding-right: 16px; }
 
-/* pausa de todas as simulações: fica visível ao rolar */
-.guia-barra { position: sticky; top: var(--nav-h); z-index: 20; display: flex; align-items: center; gap: 20px; padding: 8px var(--gutter);
-  background: var(--bg); border-block: 1px solid var(--border); }
-.guia-barra .btn { min-width: 132px; }
-.guia :is(button, a, canvas, input) { scroll-margin-top: calc(var(--nav-h) + 76px); } /* o foco não fica atrás da barra */
+.guia :is(button, a, canvas, input) { scroll-margin-top: calc(var(--nav-h) + 16px); } /* o foco não fica atrás do menu */
 
 .guia-inspecao { align-items: start; --h: clamp(320px, 34vw, 460px); }
 .guia-painel { padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-solid); min-width: 0; }
@@ -64,8 +60,6 @@
   .guia-bloco.inverso .guia-txt { order: 0; }
   .guia-vis, .guia-vis:has(.guia-fiacao) { grid-template-columns: minmax(0, 1fr); --h: 280px; }
   .guia-fiacao { height: auto; grid-template-rows: 260px auto; }
-  .guia-barra { gap: 12px; }
-  .guia-barra .btn { min-width: 0; padding-inline: 12px; }
   .guia-recursos { padding: 40px var(--gutter); }
   .guia-intro { padding: 36px var(--gutter) 28px; }
   .guia-fecho { padding: 40px var(--gutter); }

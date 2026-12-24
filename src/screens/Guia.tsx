@@ -6,9 +6,7 @@ import { ForcaDistancia } from '../components/ForcaDistancia'
 import { MiniSim, type Sim2D } from '../components/MiniSim'
 import { MiniLab, RAIO_AREA } from '../components/MiniLab'
 import { Inspecao } from '../components/Inspecao'
-import { BotaoPausa } from '../components/BotaoPausa'
 import { criarInspecao } from '../inspecao'
-import { menosMovimento } from '../movimento.js'
 import { MAX_CORES } from '../physics.js'
 import { clamp1, legendaRegras } from '../cores'
 import { num, tr } from '../i18n'
@@ -18,12 +16,10 @@ import './Guia.css'
 // matrizes fixas (sem sorteio): o texto de cada bloco bate com o desenho
 const M_CORES = PRESETS.aglomerados(3)
 const M_TABELA = Float32Array.of(0.8, -0.5, 0.3, 0.2, 0.6, -0.9, -0.7, 0.4, 0.5) // valor inicial, editável no bloco da tabela
-const M_COLISAO = PRESETS.celulas(4) // sem colisão, ~85% das partículas se sobrepõem
+// as simulações daqui rodam sempre (`paused={false}`), mesmo com "menos movimento" no sistema: paradas, não mostram o efeito
 const M_PADROES = [PRESETS.aglomerados(4), PRESETS.cobras(4), PRESETS.orbitas(4)]
 
 export function Guia() {
-  const [pausado, setPausado] = useState(menosMovimento)
-  const vivo = { paused: pausado } // vale para todas as simulações da página
   const [empurra, setEmpurra] = useState(false)
   const [colisao, setColisao] = useState(false)
   const [padrao, setPadrao] = useState(0)
@@ -42,7 +38,6 @@ export function Guia() {
     tr('Cada cor atrai a próxima e repele a anterior: os grupos giram.', 'Each color attracts the next and repels the previous: the groups spin.'),
   ]
 
-  const avisoPausa = tr('Pausado. Aperte Continuar para ver o efeito.', 'Paused. Press Resume to see the effect.')
   const sim = location.pathname + '#/sim'
   const recursos = [
     [Box, '3D', tr('As mesmas regras dentro de um cubo. Arraste para girar a câmera.', 'The same rules inside a cube. Drag to rotate the camera.'), location.pathname + '?3d#/sim'],
@@ -65,10 +60,6 @@ export function Guia() {
         </p>
       </header>
 
-      <div className="guia-barra" role="group" aria-label={tr('Controles das simulações desta página', 'Controls for the simulations on this page')}>
-        <BotaoPausa pausado={pausado} aoMudar={setPausado} />
-      </div>
-
       <article className="guia-bloco">
         <div className="guia-txt">
           <h2>{tr('Partículas e cores', 'Particles and colors')}</h2>
@@ -83,7 +74,7 @@ export function Guia() {
         <div className="guia-vis">
           <figure className="guia-mini">
             <div className="guia-quadro">
-              <MiniSim {...vivo} matrix={M_CORES} colors={3} count={500} label={tr('Simulação ao vivo com 3 cores', 'Live simulation with 3 colors')} />
+              <MiniSim paused={false} matrix={M_CORES} colors={3} count={500} label={tr('Simulação ao vivo com 3 cores', 'Live simulation with 3 colors')} />
             </div>
             <figcaption>{tr('{n} partículas, ao vivo', '{n} particles, live', { n: num(500) })}</figcaption>
           </figure>
@@ -116,7 +107,7 @@ export function Guia() {
         <div className="guia-vis">
           <figure className="guia-mini">
             <div className="guia-quadro">
-              <MiniSim {...vivo} matrix={tabela} colors={3} count={500} label={tr('Simulação ao vivo com uma tabela de regras', 'Live simulation with a rule table')} />
+              <MiniSim paused={false} matrix={tabela} colors={3} count={500} label={tr('Simulação ao vivo com uma tabela de regras', 'Live simulation with a rule table')} />
             </div>
             <figcaption>{tr('{n} partículas, mesma tabela', '{n} particles, same table', { n: num(500) })}</figcaption>
           </figure>
@@ -138,7 +129,7 @@ export function Guia() {
           </p>
         </div>
         <div className="guia-vis guia-vis-unico">
-          <ForcaDistancia pausado={pausado} />
+          <ForcaDistancia />
         </div>
       </article>
 
@@ -166,7 +157,7 @@ export function Guia() {
           <figure className="guia-mini">
             <div className="guia-quadro">
               <MiniSim
-                {...vivo}
+                paused={false}
                 matrix={M_PADROES[padrao]}
                 colors={4}
                 count={700}
@@ -204,7 +195,7 @@ export function Guia() {
           <figure className="guia-mini">
             <div className="guia-quadro">
               <MiniLab
-                {...vivo}
+                paused={false}
                 empurra={empurra}
                 matrix={M_PADROES[0]}
                 colors={4}
@@ -213,7 +204,7 @@ export function Guia() {
                 label={tr('Simulação para puxar e empurrar', 'Simulation to pull and push')}
               />
             </div>
-            <figcaption>{pausado ? avisoPausa : tr('Teclado: Tab até a simulação, setas movem a mira, Enter puxa.', 'Keyboard: Tab to the simulation, arrows move the crosshair, Enter pulls.')}</figcaption>
+            <figcaption>{tr('Teclado: Tab até a simulação, setas movem a mira, Enter puxa.', 'Keyboard: Tab to the simulation, arrows move the crosshair, Enter pulls.')}</figcaption>
           </figure>
         </div>
       </article>
@@ -236,23 +227,23 @@ export function Guia() {
           <figure className="guia-mini">
             <div className="guia-quadro">
               <MiniSim
-                {...vivo}
+                paused={false}
                 colisao={colisao}
                 tamanhoReal
                 trail={0}
-                rMax={0.14}
-                matrix={M_COLISAO}
+                rMax={0.16}
+                matrix={M_PADROES[0]} // muitos grupos espalhados: na faixa larga da tela sempre há vários à vista
                 colors={4}
-                count={400}
+                count={700}
                 label={tr('Simulação ao vivo da colisão', 'Live collision simulation')}
               />
             </div>
-            <figcaption>{pausado ? avisoPausa : tr('{n} partículas, em tamanho real', '{n} particles, at true size', { n: num(400) })}</figcaption>
+            <figcaption>{tr('{n} partículas, em tamanho real', '{n} particles, at true size', { n: num(700) })}</figcaption>
           </figure>
         </div>
       </article>
 
-      <BlocoInspecionar vivo={vivo} />
+      <BlocoInspecionar />
 
       <section className="guia-recursos">
         <h2>{tr('O que mais dá para fazer', 'What else you can do')}</h2>
@@ -281,7 +272,7 @@ export function Guia() {
 }
 
 // Modo Inspecionar numa mini-simulação; já abre com uma partícula selecionada.
-function BlocoInspecionar({ vivo }: { vivo: { paused: boolean } }) {
+function BlocoInspecionar() {
   const mapa = useRef<HTMLCanvasElement>(null)
   const sim = useRef<Sim2D | null>(null)
   const [insp] = useState(() => Object.assign(criarInspecao(2, false), { ativo: true }))
@@ -303,7 +294,7 @@ function BlocoInspecionar({ vivo }: { vivo: { paused: boolean } }) {
           )}
         </p>
         <p className="guia-nota">
-          {tr('Clique em outra partícula, ou escolha Área e arraste para marcar um grupo. Pause para ver melhor.', 'Click another particle, or choose Area and drag to mark a group. Pause to see it better.')}
+          {tr('Clique em outra partícula, ou escolha Área e arraste para marcar um grupo.', 'Click another particle, or choose Area and drag to mark a group.')}
         </p>
         <div className="guia-seletor">
           <button type="button" className="btn btn-fantasma" onClick={sortear}>
@@ -316,7 +307,7 @@ function BlocoInspecionar({ vivo }: { vivo: { paused: boolean } }) {
         <figure className="guia-mini">
           <div className="guia-quadro">
             <MiniLab
-              {...vivo}
+              paused={false}
               insp={insp}
               mapa={mapa}
               onSim={(s) => {

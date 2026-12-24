@@ -27,7 +27,7 @@ export function Inspecao({ insp, mapa, dims, compacta }: Props) {
     return () => {
       insp.lupa = null
     }
-  }, [insp, insp.camadas.lupa])
+  }, [insp])
 
   const mudar = (f: () => void) => () => {
     f()
@@ -79,7 +79,7 @@ export function Inspecao({ insp, mapa, dims, compacta }: Props) {
           {escolha(tr('Segue as partículas', 'Follows the particles'), insp.segue, () => insp.seguir(true))}
         </div>
       )}
-      {insp.camadas.lupa && <canvas ref={lupa} className="insp-lupa" role="img" aria-label={tr('Lupa: seleção ampliada com os vetores de força', 'Magnifier: enlarged selection with the force vectors')} />}
+      <canvas ref={lupa} className="insp-lupa" role="img" aria-label={tr('Lupa: seleção ampliada com os vetores de força', 'Magnifier: enlarged selection with the force vectors')} />
       <div className="insp-estado">
         <p className="insp-leitura">{texto}</p>
         {leitura && leitura.estado !== 'vazio' && (
@@ -90,7 +90,6 @@ export function Inspecao({ insp, mapa, dims, compacta }: Props) {
       </div>
       <div className="insp-camadas">
         {camada('mapa', tr('Setas no mapa', 'Arrows on the map'))}
-        {camada('lupa', tr('Lupa', 'Magnifier'))}
         {camada('resultante', tr('Resultante', 'Net force'), cor.resultante)}
         {area && camada('media', tr('Resultante da área (média)', 'Net force of the area (mean)'), ACENTO)}
         {camada(area ? 'vizinhasArea' : 'vizinhas', tr('Força de cada vizinha', 'Force from each neighbor'), ATRAI)}
