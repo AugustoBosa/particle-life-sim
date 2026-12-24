@@ -14,7 +14,8 @@ import './Inicio.css'
 const N = 6
 
 export function Inicio() {
-  const [matriz, setMatriz] = useState<Float32Array>(() => PRESETS.cobras(N))
+  // Lagartas continua espalhado; Cobras vira um amontoado só em segundos, e o fundo caía de 60 para 10 FPS
+  const [matriz, setMatriz] = useState<Float32Array>(() => PRESETS.lagartas(N))
   const [pausado, setPausado] = useState(menosMovimento)
   const [leitura, setLeitura] = useState('')
 
@@ -29,7 +30,7 @@ export function Inicio() {
   return (
     <section className="inicio" aria-label={tr('Início', 'Home')}>
       <div className="inicio-sim" aria-hidden="true">
-        <MiniSim matrix={matriz} colors={N} count={4000} dot={1.6} trail={0.25} paused={pausado} label={tr('Simulação de fundo', 'Background simulation')} />
+        <MiniSim matrix={matriz} colors={N} count={3000} rMax={0.045} dot={1.6} trail={0.25} paused={pausado} label={tr('Simulação de fundo', 'Background simulation')} />
       </div>
       <div className="inicio-scrim" aria-hidden="true" />
 
