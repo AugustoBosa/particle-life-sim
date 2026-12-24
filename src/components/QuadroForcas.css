@@ -14,7 +14,7 @@
 .quadro-dialogo { width: min(max(720px, var(--n) * 70px + 80px), calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto;
   border: 1px solid var(--border); border-radius: 16px; background: var(--surface-solid); color: var(--text);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); }
-.quadro-dialogo::backdrop { background: rgba(5, 8, 12, 0.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.quadro-dialogo::backdrop { background: rgba(5, 8, 12, 0.6); backdrop-filter: blur(3px); }
 .quadro-dialogo-corpo { display: grid; gap: 16px; padding: 20px; }
 .quadro-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .quadro-cabeca h2 { font-size: 1.15rem; }

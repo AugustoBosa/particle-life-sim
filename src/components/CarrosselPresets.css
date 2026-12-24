@@ -20,14 +20,14 @@
 
 /* sortear outro cristal: canto superior direito, acima do overlay de regras (z-index) */
 .carrossel-sortear { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
-  border: 0; border-radius: 50%; background: rgba(13, 17, 23, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  border: 0; border-radius: 50%; background: rgba(13, 17, 23, 0.72); backdrop-filter: blur(4px);
   color: var(--text); cursor: pointer; }
 .carrossel-sortear svg { width: 14px; height: 14px; }
 .carrossel-sortear:hover { color: var(--accent); }
 .carrossel-sortear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .carrossel-regras { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px;
-  background: rgba(13, 17, 23, 0.84); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); border-radius: 12px;
+  background: rgba(13, 17, 23, 0.84); backdrop-filter: blur(4px); border-radius: 12px;
   opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .carrossel-item:hover .carrossel-regras,
 .carrossel-item:focus-within .carrossel-regras { opacity: 1; }
@@ -36,5 +36,5 @@
 /* setas sobre o carrossel: no meio da altura dos cards, uma em cada extremo (fora da máscara de fade) */
 .carrossel-nav { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding-inline: 2px; pointer-events: none; }
 .carrossel-seta { pointer-events: auto; width: 36px; min-height: 36px; height: 36px; padding: 0; border-radius: 50%;
-  background: rgba(13, 17, 23, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  background: rgba(13, 17, 23, 0.72); backdrop-filter: blur(4px); }
 .carrossel-seta:disabled { opacity: 0.35; }
