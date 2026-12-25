@@ -41,14 +41,13 @@ const rolagem = () => (menosMovimento() ? 'auto' : 'smooth')
 type Props = {
   colors: number
   ativo: PresetNome | null
-  aplicar: (nome: PresetNome, semente?: number) => void
+  aplicar: (nome: PresetNome, matriz: Float32Array) => void
 }
 
 export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
   const trilho = useRef<HTMLDivElement>(null)
   const [borda, setBorda] = useState({ inicio: true, fim: false })
-  // semente do cristal mostrado; prévia e aplicação usam a mesma
-  const [semente, setSemente] = useState(1)
+  const [cristal, setCristal] = useState<Float32Array | null>(null) // último cristal sorteado no botão
   const sortearCristal = tr('Sortear outro cristal', 'Shuffle another crystal')
   const rotuloCarrossel = tr('Comportamentos prontos', 'Ready-made behaviors')
   const tipoCarrossel = tr('carrossel', 'carousel')
@@ -67,12 +66,13 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
     cartao.parentElement?.scrollIntoView({ behavior: rolagem(), inline: 'center', block: 'nearest' })
   }
 
-  // matrizes estáveis por número de cores e semente
+  // matrizes estáveis: a prévia e o que é aplicado são iguais
   const matrizes = useMemo(() => {
     const m = {} as Record<PresetNome, Float32Array>
-    for (const k of NOMES_PRESETS) m[k] = PRESETS[k](colors, semente)
+    for (const k of NOMES_PRESETS) m[k] = PRESETS[k](colors)
+    if (cristal?.length === colors ** 2) m.cristais = cristal
     return m
-  }, [colors, semente])
+  }, [colors, cristal])
 
   const atualizarBorda = () => {
     const t = trilho.current
@@ -110,7 +110,7 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
                 className="carrossel-cartao"
                 aria-pressed={ativo === k}
                 onClick={(e) => {
-                  aplicar(k, semente)
+                  aplicar(k, matrizes[k])
                   e.currentTarget.parentElement?.scrollIntoView({ behavior: rolagem(), inline: 'center', block: 'nearest' })
                 }}
               >
@@ -133,9 +133,9 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
                   aria-label={sortearCristal}
                   title={sortearCristal}
                   onClick={() => {
-                    const novaSemente = semente + 1
-                    setSemente(novaSemente)
-                    aplicar('cristais', novaSemente)
+                    const novo = PRESETS.cristais(colors)
+                    setCristal(novo)
+                    aplicar('cristais', novo)
                   }}
                 >
                   <Shuffle aria-hidden="true" />

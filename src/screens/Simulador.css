@@ -78,3 +78,5 @@
   .sim-camera > span { flex-basis: 100%; order: -1; }
 }
 .sim-chave-auto { margin-bottom: 14px; }
+.sim-gpu { margin: 4px 0 12px; }
+.sim-gpu:disabled { opacity: 0.6; cursor: not-allowed; }

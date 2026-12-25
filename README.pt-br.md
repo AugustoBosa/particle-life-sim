@@ -20,12 +20,12 @@ Funciona no PC e no celular, em português, inglês, espanhol, francês, alemão
 
 - **Três telas:** Início (simulação de fundo e regras editáveis), Como funciona (guia com mini-simulações, a animação de força × distância e blocos para puxar, ligar a colisão e inspecionar forças) e Simulador (tela cheia com painel).
 - **2D e 3D:** no 3D, arrastar gira a câmera e Shift + arrastar puxa as partículas. No celular, o botão Girar/Empurrar troca o gesto.
-- **Até 1.000.000 de partículas** com WebGPU. Sem WebGPU, o limite é 10.000 na CPU.
+- **Até 1.000.000 de partículas** com a GPU. O botão "Usar GPU", no simulador, troca entre a placa de vídeo e o processador (limite de 10.000) sem recarregar a página. Tudo funciona nos dois modos.
 - **Regras editáveis:** pela fiação ou pela tabela de forças (valores de −1 a 1). Clique soma 0,2, botão direito subtrai. No celular, "Toque inverte" troca o sinal.
 - **Inspecionar forças:** selecione uma partícula ou uma área e veja, no mapa e numa lupa, a força de cada vizinha, as somas (por cor, regras, repulsão, atrito, mouse, colisão) e a resultante. Cada camada liga e desliga. A área pode ficar fixa no mapa ou seguir as partículas.
 - **Colisão (opcional):** com a chave ligada, as partículas não se sobrepõem.
 - **Velocidade:** de 0,25x a 10x, no simulador. Muda quantos passos rodam por segundo, não o resultado. Se o computador não alcança a velocidade escolhida, o contador mostra a real.
-- **Quantidade automática:** ao abrir, o simulador testa o aparelho por menos de 1 segundo e escolhe quantas partículas usar (até 20 mil). Se ficar pesado depois, segue com menos. Mexer no controle de partículas desliga o ajuste.
+- **Quantidade automática:** ao abrir, o simulador testa o aparelho por menos de 1 segundo e escolhe quantas partículas usar (até 100 mil). Se ficar pesado depois, segue com menos. Mexer no controle de partículas desliga o ajuste.
 - **Pausa** no Início e no simulador.
 - **Ajustes:** partículas, cores (2 a 14), raio, atrito, força, rastro, colisão e brilho.
 - **Compartilhar:** "Copiar link" grava as regras e os ajustes na URL. "Salvar imagem" baixa um PNG.
@@ -69,7 +69,7 @@ A cada passo, `v = v · atrito + F · rMax · força · dt` e depois `p += v · 
 | Vizinhança | Grid por contagem, em 5 dispatches por passo: limpar → contar (`atomicAdd` por célula) → somar (prefix sum) → espalhar (reordena as partículas por célula) → força (células de meio raio) | Grid espacial com cópias das posições ordenadas por célula |
 | Render | Quads instanciados que leem o storage buffer direto, sem cópia de volta para a CPU | `THREE.Points` |
 
-- `?cpu` na URL força o motor de CPU.
+- O botão "Usar GPU" escolhe o motor. Se a placa falhar durante o uso, a simulação segue na CPU.
 - Os dois motores dão o mesmo resultado: `src/gpu/checar.js` compara 3 passos da GPU com a CPU (300 partículas, 2D e 3D, com e sem ponteiro, com e sem colisão), com diferença abaixo de 1e-4.
 - O desenho é do mesmo jeito nos dois motores:
   - 2D: câmera ortográfica, e só as cópias visíveis do toro são desenhadas, para preencher a tela sem distorcer.
@@ -147,7 +147,7 @@ npm test   # node --test (física, presets, comportamento, link) + vitest (tradu
 ```
 
 - **Física:** curva de força, atração e repulsão, wrap no toro, ponteiro, e comparação com força bruta em 2D e 3D.
-- **Comportamento:** simula cada preset com semente fixa e confere a "assinatura" do padrão: agrupamento, alongamento, rotação, mistura e velocidade. Assim, uma mudança na física que estrague "Cobras" é pega pelo teste.
+- **Comportamento:** simula cada preset sempre com os mesmos sorteios e confere a "assinatura" do padrão: agrupamento, alongamento, rotação, mistura e velocidade. Assim, uma mudança na física que estrague "Cobras" é pega pelo teste.
 
 ## Rodar local
 

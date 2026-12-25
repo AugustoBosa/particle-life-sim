@@ -37,6 +37,16 @@ export type PresetNome = keyof typeof PRESETS
 export const NOMES_PRESETS = Object.keys(PRESETS) as PresetNome[]
 
 export const dims: 2 | 3 = new URLSearchParams(location.search).has('3d') ? 3 : 2
+// preferência do botão "Usar GPU"; sem escolha, usa a placa quando o navegador deixa
+const CHAVE_GPU = 'particle-life.gpu'
+function gpuSalva() {
+  try {
+    return localStorage.getItem(CHAVE_GPU) !== '0'
+  } catch {
+    return true
+  }
+}
+
 const RAIO_PADRAO = dims === 3 ? 0.1 : 0.05
 const RAIO_PONTEIRO = dims === 3 ? 0.18 : 0.1
 // limite de partículas por motor: CPU (physics.js) e GPU (gpu/), ver docs/brainstorm.md › Física
@@ -125,7 +135,8 @@ async function capacidadeDaMaquina(m: Motor, p: Params, gpu: boolean) {
   return { valor: salva, salvar }
 }
 
-// Simulação principal (2D ou 3D) presa a um <canvas>; usa a GPU (WebGPU) quando há, senão a CPU.
+// Simulação principal (2D ou 3D) presa a um <canvas>; física e desenho na GPU (WebGPU) ou na CPU, conforme `usarGpu`.
+// Trocar de motor exige um <canvas> novo (o contexto não muda de tipo): a tela usa `usarGpu` como key.
 // `params` é mutável e lido a cada passo; toda ação chama `atualizar()` para a UI redesenhar.
 // `fpsEl`: elemento cujo texto mostra os frames/s (escrito direto, sem re-render a cada frame).
 // `mira`: elemento que marca o cursor do teclado sobre o canvas.
@@ -139,7 +150,9 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
   const ritmo = useRef<ReturnType<typeof criarRitmo>>(null)
   if (!ritmo.current) ritmo.current = criarRitmo()
   const aoPuxar = useRef<(sinal: number) => void>(() => {}) // teclado: 1 puxa, −1 empurra, 0 parou
-  const [gpu, setGpu] = useState<boolean | null>(null) // null: ainda decidindo
+  const [usarGpu, setUsarGpu] = useState(gpuSalva)
+  const [gpu, setGpu] = useState<boolean | null>(null) // motor em uso; null: ainda decidindo
+  const placa = useRef('') // fabricante da placa em uso
   // capacidade medida; teto: o que o ajuste automático nunca passa (um link pede a quantidade dele)
   const cap = useRef<{ valor: number; salvar(n: number): void; teto: number }>(null)
   const [versao, atualizar] = useReducer((n: number) => n + 1, 0)
@@ -183,7 +196,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
     }
 
     const pesou = criarGuarda()
-    iniciarGpu().then(async (device) => {
+    ;(usarGpu ? iniciarGpu() : Promise.resolve(null)).then(async (device) => {
       if (cancelado) return device?.destroy()
       // o canvas só aceita um tipo de contexto: o motor é escolhido uma vez, antes de desenhar
       const m = device ? (createGpuMotor(device, cv, dims) as unknown as Motor) : motorCpu(cv)
@@ -191,8 +204,11 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
       const medida = await capacidadeDaMaquina(m, p, !!device)
       cv.style.visibility = ''
       if (cancelado) return m.dispose()
-      cap.current = { ...medida, teto: p.count }
-      p.count = Math.min(p.count, p.auto ? medida.valor : device ? MAX_GPU : MAX_CPU)
+      // a placa caiu (driver, memória): segue no processador em vez de congelar
+      device?.lost.then(() => { if (!cancelado) setUsarGpu(false) })
+      placa.current = device?.adapterInfo?.vendor ?? ''
+      cap.current = { ...medida, teto: cap.current?.teto ?? p.count }
+      p.count = p.auto ? Math.min(cap.current.teto, medida.valor) : Math.min(p.count, device ? MAX_GPU : MAX_CPU)
       motor.current = m
       m.reset(p)
       // em dev: acesso ao motor pelo console (verificação GPU × CPU, medições)
@@ -368,8 +384,10 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
       p.pointer = null
       motor.current?.dispose()
       motor.current = null
+      insp.limpar() // as partículas do próximo motor são outras
+      setGpu(null)
     }
-  }, [canvas, fpsEl, mira, insp])
+  }, [canvas, fpsEl, mira, insp, usarGpu])
 
   const p = params.current
   const acoes = {
@@ -388,8 +406,8 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
       p.matrix = randomMatrix(p.colors)
       atualizar()
     },
-    preset(nome: PresetNome, semente?: number) {
-      p.matrix = PRESETS[nome](p.colors, semente)
+    preset(nome: PresetNome, matriz?: Float32Array) {
+      p.matrix = matriz ? Float32Array.from(matriz) : PRESETS[nome](p.colors)
       acoes.reset()
     },
     // muda um parâmetro; quantidade e cores reiniciam as posições (cores também sorteia matriz)
@@ -399,6 +417,14 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
       if (k === 'colors') p.matrix = randomMatrix(p.colors)
       if (k === 'count' || k === 'colors') acoes.reset()
       else atualizar()
+    },
+    usarGpu(sim: boolean) {
+      setUsarGpu(sim)
+      try {
+        localStorage.setItem(CHAVE_GPU, sim ? '1' : '0')
+      } catch {
+        /* sem storage: vale só até recarregar */
+      }
     },
     automatico(sim: boolean) {
       p.auto = sim
@@ -456,5 +482,5 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
     },
   }
 
-  return { params: p, acoes, versao, gpu, capacidade: cap.current?.valor ?? Infinity, insp, aoPuxar }
+  return { params: p, acoes, versao, gpu, usarGpu, placa: placa.current, capacidade: cap.current?.valor ?? Infinity, insp, aoPuxar }
 }

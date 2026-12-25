@@ -6,7 +6,7 @@ import { DENSIDADE_REF, createState, raioEfetivo } from './physics.js';
 const ALVO_MS = 11; // tempo por quadro com 1 passo; o resto dos 16,7 ms fica para o navegador
 const LIMITE_MS = 14; // acima disso não dá 60 passos por segundo
 export const MIN_AUTO = 500;
-export const MAX_AUTO = 20_000; // acima disso os grupos ficam pequenos demais para um começo bonito
+export const MAX_AUTO = 100_000; // acima disso os grupos ficam pequenos demais para um começo bonito
 
 // custo relativo: até 10 mil o raio é fixo e as vizinhas crescem junto (n²); acima, a densidade é constante (n)
 const custo = (n) => (n <= DENSIDADE_REF ? (n / DENSIDADE_REF) ** 2 : n / DENSIDADE_REF);
@@ -38,12 +38,12 @@ export function estadoDenso(n, cores, dims, rMax) {
 // `quadro(n, novo)`: roda 1 passo com n partículas (trocando o estado se `novo`) e devolve quanto levou, em ms.
 // Cresce ×4 até o quadro pesar, para uma placa rápida não ser julgada por um teste leve demais.
 export async function medirCapacidade(quadro, inicio, max, agora = () => performance.now()) {
-  const comeco = agora(), fim = comeco + 900;
   let r = 0;
-  await quadro(inicio, true);
+  await quadro(inicio, true); // compila: pode levar mais que o teste inteiro, por isso o relógio começa depois
+  const comeco = agora(), fim = comeco + 1000;
   while (agora() - comeco < 200) await quadro(inicio, false); // a placa sai da economia de energia
   for (let n = inicio; ; n = Math.min(max, n * 4)) {
-    await quadro(n, true); // aquecimento: compila e aloca
+    await quadro(n, true); // aloca
     const t = [];
     for (let k = 0; k < 5; k++) t.push(await quadro(n, false));
     const ms = t.sort((a, b) => a - b)[2];

@@ -92,7 +92,7 @@ export function Simulador() {
   const fpsRef = useRef<HTMLElement>(null)
   const mapaRef = useRef<HTMLCanvasElement>(null) // vetores do modo Inspecionar
   const miraRef = useRef<HTMLDivElement>(null)
-  const { params: p, acoes, gpu, capacidade, insp, aoPuxar } = useSimulador(canvasRef, fpsRef, miraRef)
+  const { params: p, acoes, gpu, usarGpu, placa, capacidade, insp, aoPuxar } = useSimulador(canvasRef, fpsRef, miraRef)
   const [atalhos, setAtalhos] = useState(atalhosSalvos)
   // anúncio para leitor de tela; a vez alterna um espaço final para repetir a mesma frase
   const [anuncio, setAnuncio] = useState({ texto: '', vez: 0 })
@@ -104,8 +104,8 @@ export function Simulador() {
   const [recolhido, setRecolhido] = useState(false) // desktop: painel escondido à direita
   const timerAviso = useRef(0)
 
-  const aplicarPreset = (nome: PresetNome, semente?: number) => {
-    acoes.preset(nome, semente)
+  const aplicarPreset = (nome: PresetNome, matriz?: Float32Array) => {
+    acoes.preset(nome, matriz)
     setPresetAtual(nome)
     anunciar(tr('Comportamento: {p}', 'Behavior: {p}', { p: NOME[nome]() }))
   }
@@ -214,11 +214,14 @@ export function Simulador() {
     .filter(Boolean)
     .join('. ')
 
+  const semGpu = !('gpu' in navigator) || (usarGpu && gpu === false)
+
   return (
     <section className="sim" aria-label={tr('Simulador', 'Simulator')}>
       <h1 className="sr">{tr('Simulador', 'Simulator')}</h1>
       {/* application: o leitor de tela entrega as setas e o Enter ao mapa */}
       <canvas
+        key={usarGpu ? 'gpu' : 'cpu'}
         ref={canvasRef}
         className="sim-canvas"
         role="application"
@@ -236,7 +239,7 @@ export function Simulador() {
       <div ref={miraRef} className="sim-mira" aria-hidden="true" />
       <p className="sim-contador">
         {tr('{n} partículas · {c} cores · {d}', '{n} particles · {c} colors · {d}', {
-          n: num(p.count),
+          n: gpu === null ? '…' : num(p.count),
           c: p.colors,
           d: dims === 3 ? '3D' : '2D',
         })}
@@ -335,6 +338,29 @@ export function Simulador() {
                 <span>{tr('Sortear', 'Shuffle')}</span>
               </button>
             </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={usarGpu && gpu !== false}
+              disabled={semGpu}
+              className="chave sim-gpu"
+              onClick={() => {
+                acoes.usarGpu(!usarGpu)
+                anunciar(usarGpu ? tr('Usando o processador', 'Using the processor') : tr('Usando a GPU', 'Using the GPU'))
+              }}
+            >
+              <span>
+                {tr('Usar GPU', 'Use GPU')}
+                <small>
+                  {semGpu
+                    ? tr('Indisponível: este navegador não dá acesso à placa de vídeo', 'Unavailable: this browser does not give access to the graphics card')
+                    : !usarGpu
+                      ? tr('Desligado: roda no processador, com até {n} partículas', 'Off: runs on the processor, with up to {n} particles', { n: num(MAX_CPU) })
+                      : tr('Até {n} partículas', 'Up to {n} particles', { n: num(MAX_GPU) }) + (placa && ` · ${placa[0].toUpperCase()}${placa.slice(1)}`)}
+                </small>
+              </span>
+              <span className="trilho" aria-hidden="true" />
+            </button>
             <Velocidade valor={p.velocidade} aoMudar={(v) => acoes.definir('velocidade', v)} />
             <button type="button" className="btn btn-fantasma sim-copiar" onClick={copiar}>
               <Link2 className="ico" aria-hidden="true" />

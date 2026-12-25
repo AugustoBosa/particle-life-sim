@@ -252,6 +252,12 @@ const catalogo: Record<string, string> = {
   "Automatic amount": "Quantité automatique",
   "Fits the particles to the speed of this device": "Adapte les particules à la vitesse de cet appareil",
   "Above {n} it may run slowly on this device.": "Au-delà de {n}, cela peut ralentir sur cet appareil.",
+  "Use GPU": "Utiliser le GPU",
+  "Unavailable: this browser does not give access to the graphics card": "Indisponible : ce navigateur ne donne pas accès à la carte graphique",
+  "Off: runs on the processor, with up to {n} particles": "Désactivé : tourne sur le processeur, avec jusqu’à {n} particules",
+  "Up to {n} particles": "Jusqu’à {n} particules",
+  "Using the processor": "Processeur utilisé",
+  "Using the GPU": "GPU utilisé",
 }
 
 export default catalogo

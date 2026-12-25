@@ -1,9 +1,9 @@
 import { createGpuSim } from './sim.js';
 import { createGpuRenderer } from './render.js';
 
-// device WebGPU, ou null (sem suporte, ou ?cpu na URL para forçar o caminho de CPU)
+// device WebGPU, ou null se o navegador não tem suporte
 export async function iniciarGpu() {
-  if (!navigator.gpu || new URLSearchParams(location.search).has('cpu')) return null;
+  if (!navigator.gpu) return null;
   try {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) return null;

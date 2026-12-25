@@ -20,12 +20,12 @@ Works on desktop and mobile, in Portuguese, English, Spanish, French, German and
 
 - **Three screens:** Home (background simulation and editable rules), How it works (guide with mini-simulations, the force × distance animation, and blocks to pull, turn on collision and inspect forces) and Simulator (full screen with a panel).
 - **2D and 3D:** in 3D, drag rotates the camera and Shift + drag pulls particles. On mobile, the Rotate/Push button switches the gesture.
-- **Up to 1,000,000 particles** with WebGPU. Without WebGPU, the limit is 10,000 on the CPU.
+- **Up to 1,000,000 particles** on the GPU. The "Use GPU" button in the simulator switches between the graphics card and the processor (limit of 10,000) without reloading the page. Everything works in both modes.
 - **Editable rules:** through the wiring diagram or the force table (values from −1 to 1). Click adds 0.2, right click subtracts. On mobile, "Tap inverts" flips the sign.
 - **Inspect forces:** select a particle or an area and see, on the map and in a magnifier, the force from each neighbor, the sums (by color, rules, repulsion, friction, mouse, collision) and the net force. Each layer turns on and off. The area can stay fixed on the map or follow the particles.
 - **Collision (optional):** with the switch on, particles do not overlap.
 - **Speed:** from 0.25x to 10x, in the simulator. It changes how many steps run per second, not the result. If the computer cannot reach the chosen speed, the counter shows the real one.
-- **Automatic amount:** on opening, the simulator tests the device for under a second and picks how many particles to use (up to 20,000). If it gets heavy later, it continues with fewer. Moving the particles slider turns this off.
+- **Automatic amount:** on opening, the simulator tests the device for under a second and picks how many particles to use (up to 100,000). If it gets heavy later, it continues with fewer. Moving the particles slider turns this off.
 - **Pause** on Home and in the simulator.
 - **Settings:** particles, colors (2 to 14), radius, friction, force, trail, collision and glow.
 - **Sharing:** "Copy link" stores the rules and settings in the URL. "Save image" downloads a PNG.
@@ -69,7 +69,7 @@ Each step, `v = v · friction + F · rMax · force · dt`, then `p += v · dt`. 
 | Neighbors | Counting-sort grid, in 5 dispatches per step: clear → count (`atomicAdd` per cell) → sum (prefix sum) → scatter (reorders particles by cell) → force (half-radius cells) | Spatial grid with positions copied in cell order |
 | Rendering | Instanced quads that read the storage buffer directly, with no copy back to the CPU | `THREE.Points` |
 
-- `?cpu` in the URL forces the CPU engine.
+- The "Use GPU" button picks the engine. If the graphics card fails during use, the simulation continues on the CPU.
 - Both engines give the same result: `src/gpu/checar.js` compares 3 GPU steps with the CPU (300 particles, 2D and 3D, with and without the pointer, with and without collision), with a difference below 1e-4.
 - Drawing is the same in both engines:
   - 2D: orthographic camera, and only the visible torus copies are drawn, so the screen fills without stretching.
@@ -147,7 +147,7 @@ npm test   # node --test (physics, presets, behavior, link) + vitest (translatio
 ```
 
 - **Physics:** force curve, attraction and repulsion, torus wrap, pointer, and comparison with brute force in 2D and 3D.
-- **Behavior:** simulates each preset with a fixed seed and checks the pattern's "signature": clustering, elongation, rotation, mixing and speed. A physics change that breaks "Snakes" fails the test.
+- **Behavior:** simulates each preset always with the same draws and checks the pattern's "signature": clustering, elongation, rotation, mixing and speed. A physics change that breaks "Snakes" fails the test.
 
 ## Run locally
 
