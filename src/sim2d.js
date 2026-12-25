@@ -26,10 +26,12 @@ export function createSim(canvas, opts = {}) {
   let state = createState(params.count, params.colors, 2);
   const ctx = canvas.getContext('2d');
 
+  let dpr = 0, drawn = null; // escala da tela e paleta do último desenho
   function fit() {
-    const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1;
+    const r = canvas.getBoundingClientRect(), d = dpr = devicePixelRatio;
     canvas.width = Math.max(1, Math.round(r.width * d));
     canvas.height = Math.max(1, Math.round(r.height * d));
+    drawn = null; // mudar o tamanho apaga o canvas: redesenha mesmo pausado
   }
   const ro = new ResizeObserver(fit);
   ro.observe(canvas);
@@ -100,7 +102,7 @@ export function createSim(canvas, opts = {}) {
 
   // mesmo ritmo do simulador (velocidade.js)
   const ritmo = criarRitmo(), pesou = criarGuarda();
-  let last = performance.now(), raf = 0, drawn = null; // paleta do último desenho
+  let last = performance.now(), raf = 0;
   function frame(now) {
     const ms = now - last;
     last = now;
@@ -111,6 +113,7 @@ export function createSim(canvas, opts = {}) {
       for (let k = 0; k < passos; k++) step(state, params);
       params.passos += passos;
       if (!params.paused) ritmo.feito(passos, params.velocidade);
+      if (dpr !== devicePixelRatio) fit(); // outro monitor com outra escala: o ResizeObserver não avisa
       const cores = paleta(params.colors);
       if (!params.paused || drawn !== cores) { draw(); drawn = cores; }
       sim.aoQuadro?.();

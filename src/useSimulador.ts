@@ -147,7 +147,13 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
 
     let last = performance.now()
     let frames = 0, desde = last, passosDesde = 0, atrasado = 0, velAntes = p.velocidade
+    let dpr = devicePixelRatio
     const frame = (now: number) => {
+      // outro monitor com outra escala: a janela não avisa se o tamanho em pixels CSS não mudou
+      if (dpr !== devicePixelRatio) {
+        dpr = devicePixelRatio
+        dispatchEvent(new Event('resize'))
+      }
       const { passos, fracao } = ritmo.current!.quadro(now - last, p.velocidade, p.paused)
       last = now
       p.fracao = fracao
