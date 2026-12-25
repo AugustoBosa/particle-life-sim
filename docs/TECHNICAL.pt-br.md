@@ -126,8 +126,10 @@ A qualidade é a pior entre quatro medidas: as duas da tabela e as mesmas compar
 ```
 src/
 ├── screens/           Inicio, Guia, Simulador
-├── components/        Fiacao, QuadroForcas, CarrosselPresets, ForcaDistancia, MiniSim, Secao, SeletorIdioma
+├── components/        Fiacao, QuadroForcas, CarrosselPresets, ForcaDistancia, MiniSim, MiniLab, Inspecao, MenuAcesso e peças menores
 ├── useSimulador.ts    escolha GPU/CPU, loop de passo fixo, ponteiro, ações do painel
+├── acesso.ts          mais contraste e menos movimento (menu e preferência do sistema)
+├── cores.ts           paletas de cores, incluindo o modo daltônico
 ├── guardado.ts        preferências salvas no navegador
 ├── capacidade.js      teste do aparelho e redução automática de partículas
 ├── velocidade.js      ritmo: passos por quadro em cada velocidade
@@ -167,4 +169,6 @@ GitHub Pages, via GitHub Actions (`.github/workflows/deploy.yml`). O deploy é m
 
 ## Status
 
-Concluído em dezembro de 2026. Ideias sem prioridade: VR/WebXR e medir o desempenho em 3D e em placas dedicadas.
+Concluído em 25 de dezembro de 2026. Não há trabalho planejado.
+
+Ideias para o futuro, inviáveis ou sem interesse no momento: VR/WebXR e uma tabela completa de desempenho em 3D e em placas dedicadas.

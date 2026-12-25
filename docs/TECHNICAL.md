@@ -126,8 +126,10 @@ Quality is the worst of four measures: the two in the table and the same compari
 ```
 src/
 ├── screens/           Inicio, Guia, Simulador (Home, How it works, Simulator)
-├── components/        Fiacao (wiring), QuadroForcas (force table), CarrosselPresets, ForcaDistancia, MiniSim, Secao, SeletorIdioma
+├── components/        Fiacao (wiring), QuadroForcas (force table), CarrosselPresets, ForcaDistancia, MiniSim, MiniLab, Inspecao, MenuAcesso and smaller parts
 ├── useSimulador.ts    GPU/CPU choice, fixed-step loop, pointer, panel actions
+├── acesso.ts          more contrast and less motion (menu and system preference)
+├── cores.ts           color palettes, including color blind mode
 ├── guardado.ts        preferences saved in the browser
 ├── capacidade.js      device test and automatic particle reduction
 ├── velocidade.js      pacing: steps per frame at each speed
@@ -167,4 +169,6 @@ GitHub Pages, through GitHub Actions (`.github/workflows/deploy.yml`). Deploy is
 
 ## Status
 
-Finished in December 2026. Ideas with no priority: VR/WebXR, and measuring performance in 3D and on dedicated GPUs.
+Finished on December 25, 2026. No further work is planned.
+
+Ideas for the future, not viable or not interesting for now: VR/WebXR, and a full performance table in 3D and on dedicated GPUs.
