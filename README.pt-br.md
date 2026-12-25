@@ -25,6 +25,7 @@ Funciona no PC e no celular, em português, inglês, espanhol, francês, alemão
 - **Inspecionar forças:** selecione uma partícula ou uma área e veja, no mapa e numa lupa, a força de cada vizinha, as somas (por cor, regras, repulsão, atrito, mouse, colisão) e a resultante. Cada camada liga e desliga. A área pode ficar fixa no mapa ou seguir as partículas.
 - **Colisão (opcional):** com a chave ligada, as partículas não se sobrepõem.
 - **Velocidade:** de 0,25x a 10x, no simulador. Muda quantos passos rodam por segundo, não o resultado. Se o computador não alcança a velocidade escolhida, o contador mostra a real.
+- **Quantidade automática:** ao abrir, o simulador testa o aparelho por menos de 1 segundo e escolhe quantas partículas usar (até 20 mil). Se ficar pesado depois, segue com menos. Mexer no controle de partículas desliga o ajuste.
 - **Pausa** no Início e no simulador.
 - **Ajustes:** partículas, cores (2 a 14), raio, atrito, força, rastro, colisão e brilho.
 - **Compartilhar:** "Copiar link" grava as regras e os ajustes na URL. "Salvar imagem" baixa um PNG.
@@ -125,6 +126,7 @@ src/
 ├── screens/           Inicio, Guia, Simulador
 ├── components/        Fiacao, QuadroForcas, CarrosselPresets, ForcaDistancia, MiniSim, Secao, SeletorIdioma
 ├── useSimulador.ts    escolha GPU/CPU, loop de passo fixo, ponteiro, ações do painel
+├── capacidade.js      teste do aparelho e redução automática de partículas
 ├── velocidade.js      ritmo: passos por quadro em cada velocidade
 ├── physics.js         física de CPU (e referência para a GPU)
 ├── render.js          render WebGL do motor de CPU

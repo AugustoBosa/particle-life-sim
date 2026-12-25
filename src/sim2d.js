@@ -2,11 +2,19 @@
 // O simulador principal usa render.js (Three.js); aqui é canvas 2D para poder ter várias na mesma página.
 //   const sim = createSim(canvas, { count: 600, colors: 4, matrix, decorative: true });
 //   sim.setMatrix(m); sim.setColors(n); sim.reset(); sim.params.paused = true; sim.dispose();
-import { createState, diametro, randomMatrix, step } from './physics.js';
+import { createState, diametro, randomMatrix, reduzir, step } from './physics.js';
+import { criarGuarda, reduzido } from './capacidade.js';
 import { capturarCpu } from './vetores.js';
 import { criarRitmo } from './velocidade.js';
 import { paleta, FUNDO, ATRAI, REPELE } from './cores';
 import { menosMovimento } from './movimento.js';
+
+// tempo gasto por todas as simulações da página no último quadro (todas recebem o mesmo `now`)
+let quadroAtual = 0, soma = 0, gasto = 0;
+function somar(now, ms) {
+  if (now !== quadroAtual) { gasto = soma; soma = 0; quadroAtual = now; }
+  soma += ms;
+}
 
 export function createSim(canvas, opts = {}) {
   // props ausentes chegam como undefined do React; não podem apagar o padrão
@@ -14,7 +22,7 @@ export function createSim(canvas, opts = {}) {
   for (const k in opts) if (opts[k] !== undefined) o[k] = opts[k];
   const params = {
     count: o.count, colors: o.colors, rMax: o.rMax ?? 0.06, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
-    paused: false, velocidade: 1, fracao: 1, passos: 0, colisao: false, pointer: null, matrix: o.matrix ?? randomMatrix(o.colors),
+    paused: false, velocidade: 1, fracao: 1, passos: 0, fixo: false, colisao: false, pointer: null, matrix: o.matrix ?? randomMatrix(o.colors),
   };
   let state = createState(params.count, params.colors, 2);
   const ctx = canvas.getContext('2d');
@@ -35,6 +43,7 @@ export function createSim(canvas, opts = {}) {
 
   function draw() {
     const w = canvas.width, h = canvas.height, S = Math.max(w, h), ox = (w - S) / 2, oy = (h - S) / 2;
+    const atraso = params.dt * (1 - params.fracao); // câmera lenta: posição entre dois passos
     const dot = o.tamanhoReal ? (diametro(params.rMax, params.count, 2) * S) / 2 : o.dot * (devicePixelRatio || 1);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1 - o.trail;
@@ -47,7 +56,7 @@ export function createSim(canvas, opts = {}) {
       ctx.beginPath();
       for (let i = 0; i < state.count; i++) {
         if (state.color[i] !== c) continue;
-        const x = ox + state.pos[i * 2] * S, y = oy + state.pos[i * 2 + 1] * S;
+        const x = ox + (state.pos[i * 2] - state.vel[i * 2] * atraso) * S, y = oy + (state.pos[i * 2 + 1] - state.vel[i * 2 + 1] * atraso) * S;
         ctx.moveTo(x + dot, y);
         ctx.arc(x, y, dot, 0, 6.2832);
       }
@@ -92,19 +101,26 @@ export function createSim(canvas, opts = {}) {
 
   // mesmo ritmo do simulador (velocidade.js); reduced-motion: decorativas começam pausadas
   if (menosMovimento() && o.decorative) params.paused = true;
-  const ritmo = criarRitmo();
+  const ritmo = criarRitmo(), pesou = criarGuarda();
   let last = performance.now(), raf = 0, drawn = null; // paleta do último desenho
   function frame(now) {
     const ms = now - last;
     last = now;
     if (visible) {
-      const { passos } = ritmo.quadro(ms, 1, params.paused);
+      const t0 = performance.now();
+      const { passos, fracao } = ritmo.quadro(ms, params.velocidade, params.paused);
+      params.fracao = fracao;
       for (let k = 0; k < passos; k++) step(state, params);
       params.passos += passos;
-      if (!params.paused) ritmo.feito(passos, 1);
+      if (!params.paused) ritmo.feito(passos, params.velocidade);
       const cores = paleta(params.colors);
       if (!params.paused || drawn !== cores) { draw(); drawn = cores; }
       sim.aoQuadro?.();
+      if (passos) {
+        somar(now, (performance.now() - t0) / passos);
+        // aparelho lento ou partículas amontoadas: segue com menos (`fixo`: há uma partícula escolhida na tela)
+        if (pesou(gasto) && !params.fixo) reduzir(state, params.count = reduzido(params.count, 300));
+      }
     }
     raf = requestAnimationFrame(frame);
   }

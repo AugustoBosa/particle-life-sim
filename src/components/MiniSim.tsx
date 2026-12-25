@@ -14,6 +14,7 @@ export type MiniSimProps = {
   trail?: number
   decorative?: boolean
   paused?: boolean
+  velocidade?: number
   colisao?: boolean
   tamanhoReal?: boolean // desenha cada partícula com o diâmetro da colisão
   canvas?: CanvasHTMLAttributes<HTMLCanvasElement> // eventos e papel, quando a simulação é interativa
@@ -22,7 +23,7 @@ export type MiniSimProps = {
   label?: string
 }
 
-export function MiniSim({ matrix, colors = 4, count = 600, rMax, dot, trail, decorative = true, paused, colisao = false, tamanhoReal, canvas, onSim, className = '', label }: MiniSimProps) {
+export function MiniSim({ matrix, colors = 4, count = 600, rMax, dot, trail, decorative = true, paused, velocidade = 1, colisao = false, tamanhoReal, canvas, onSim, className = '', label }: MiniSimProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   const sim = useRef<Sim2D | null>(null)
 
@@ -30,6 +31,7 @@ export function MiniSim({ matrix, colors = 4, count = 600, rMax, dot, trail, dec
     const s = createSim(ref.current!, { count, colors, rMax, dot, trail, decorative, tamanhoReal, matrix: matrix ? Float32Array.from(matrix) : undefined })
     sim.current = s
     if (paused !== undefined) s.params.paused = paused
+    s.params.velocidade = velocidade
     s.params.colisao = colisao
     onSim?.(s)
     return () => s.dispose()

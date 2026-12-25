@@ -92,7 +92,7 @@ export function Simulador() {
   const fpsRef = useRef<HTMLElement>(null)
   const mapaRef = useRef<HTMLCanvasElement>(null) // vetores do modo Inspecionar
   const miraRef = useRef<HTMLDivElement>(null)
-  const { params: p, acoes, gpu, insp, aoPuxar } = useSimulador(canvasRef, fpsRef, miraRef)
+  const { params: p, acoes, gpu, capacidade, insp, aoPuxar } = useSimulador(canvasRef, fpsRef, miraRef)
   const [atalhos, setAtalhos] = useState(atalhosSalvos)
   // anúncio para leitor de tela; a vez alterna um espaço final para repetir a mesma frase
   const [anuncio, setAnuncio] = useState({ texto: '', vez: 0 })
@@ -383,8 +383,17 @@ export function Simulador() {
               formato={(v) => num(v)}
               aoSoltar={(v) => acoes.definir('count', v)}
             />
-            {!gpu && p.count > 5000 && (
-              <p className="sim-dica">{tr('Acima de 5.000 pode ficar lento.', 'Above 5,000 it may run slowly.')}</p>
+            <button type="button" role="switch" aria-checked={p.auto} className="chave sim-chave-auto" onClick={() => acoes.automatico(!p.auto)}>
+              <span>
+                {tr('Quantidade automática', 'Automatic amount')}
+                <small>{tr('Ajusta as partículas à velocidade deste aparelho', 'Fits the particles to the speed of this device')}</small>
+              </span>
+              <span className="trilho" aria-hidden="true" />
+            </button>
+            {p.count > capacidade && (
+              <p className="sim-dica">
+                {tr('Acima de {n} pode ficar lento neste aparelho.', 'Above {n} it may run slowly on this device.', { n: num(capacidade) })}
+              </p>
             )}
             {gpu && p.count > DENSIDADE_REF && (
               <p className="sim-dica">
@@ -392,11 +401,6 @@ export function Simulador() {
                   'Acima de 10.000 o raio encolhe para manter a densidade: mais estruturas, menores.',
                   'Above 10,000 the radius shrinks to keep the density: more structures, smaller ones.',
                 )}
-              </p>
-            )}
-            {gpu && p.count > 50000 && (
-              <p className="sim-dica">
-                {tr('Acima de 50.000 pode ficar lento, conforme a placa de vídeo.', 'Above 50,000 it may run slowly, depending on the graphics card.')}
               </p>
             )}
             <Ajuste

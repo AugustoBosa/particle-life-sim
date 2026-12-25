@@ -77,3 +77,4 @@
   .sim-camera { bottom: 100px; right: 16px; flex-wrap: wrap; gap: 8px; }
   .sim-camera > span { flex-basis: 100%; order: -1; }
 }
+.sim-chave-auto { margin-bottom: 14px; }

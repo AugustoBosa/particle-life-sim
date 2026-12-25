@@ -349,6 +349,8 @@ export function createGpuSim(device, dims) {
       const r = { 0: uBuf, 1: buf.pos, 2: buf.vel, 3: buf.info, 4: buf.cellOf, 5: cnt, 6: start, 7: buf.sorted, 8: buf.svel, 9: buf.contato, 10: buf.smeta, 11: selBuf, 12: buf.ids, 13: totalBuf, 14: saida };
       grupos = Object.fromEntries(Object.keys(pipe).map((k) => [k, grupoDe(k, r)]));
     },
+    // só as `count` primeiras seguem; os buffers continuam com o tamanho antigo até o próximo reset
+    reduzir(count) { n = count; },
     // `vezes` passos com os mesmos parâmetros, num só envio para a GPU; timestampWrites opcional (medição)
     step(params, vezes = 1, timestampWrites) {
       if (!vezes) return;

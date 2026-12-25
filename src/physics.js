@@ -38,6 +38,14 @@ export function createState(count, colors, dims) {
   };
 }
 
+// tira as últimas partículas sem mexer nas outras (as cores são sorteadas: a proporção se mantém)
+export function reduzir(state, n) {
+  const { dims } = state;
+  state.count = n;
+  for (const k of ['pos', 'vel', 'contato']) if (state[k]) state[k] = state[k].slice(0, n * dims);
+  state.color = state.color.slice(0, n);
+}
+
 // ponytail: CPU single-thread, ~O(n·vizinhos). Teto medido em docs/brainstorm.md › Riscos; acima dele,
 // o caminho é WebGPU compute (fase GPU do spec), não Web Worker.
 export function step(state, params) {

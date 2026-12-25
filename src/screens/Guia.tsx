@@ -16,7 +16,8 @@ import './Guia.css'
 // matrizes fixas (sem sorteio): o texto de cada bloco bate com o desenho
 const M_CORES = PRESETS.aglomerados(3)
 const M_TABELA = Float32Array.of(0.8, -0.5, 0.3, 0.2, 0.6, -0.9, -0.7, 0.4, 0.5) // valor inicial, editável no bloco da tabela
-// as simulações daqui rodam sempre (`paused={false}`), mesmo com "menos movimento" no sistema: paradas, não mostram o efeito
+// as simulações daqui rodam sempre (`paused={false} velocidade={VELOCIDADE}`), mesmo com "menos movimento" no sistema: paradas, não mostram o efeito
+const VELOCIDADE = 0.5 // sem botão de pausa no Guia: movimento mais calmo e fácil de acompanhar
 const M_PADROES = [PRESETS.aglomerados(4), PRESETS.cobras(4), PRESETS.orbitas(4)]
 
 export function Guia() {
@@ -74,7 +75,7 @@ export function Guia() {
         <div className="guia-vis">
           <figure className="guia-mini">
             <div className="guia-quadro">
-              <MiniSim paused={false} matrix={M_CORES} colors={3} count={500} label={tr('Simulação ao vivo com 3 cores', 'Live simulation with 3 colors')} />
+              <MiniSim paused={false} velocidade={VELOCIDADE} matrix={M_CORES} colors={3} count={500} label={tr('Simulação ao vivo com 3 cores', 'Live simulation with 3 colors')} />
             </div>
             <figcaption>{tr('{n} partículas, ao vivo', '{n} particles, live', { n: num(500) })}</figcaption>
           </figure>
@@ -107,7 +108,7 @@ export function Guia() {
         <div className="guia-vis">
           <figure className="guia-mini">
             <div className="guia-quadro">
-              <MiniSim paused={false} matrix={tabela} colors={3} count={500} label={tr('Simulação ao vivo com uma tabela de regras', 'Live simulation with a rule table')} />
+              <MiniSim paused={false} velocidade={VELOCIDADE} matrix={tabela} colors={3} count={500} label={tr('Simulação ao vivo com uma tabela de regras', 'Live simulation with a rule table')} />
             </div>
             <figcaption>{tr('{n} partículas, mesma tabela', '{n} particles, same table', { n: num(500) })}</figcaption>
           </figure>
@@ -157,7 +158,7 @@ export function Guia() {
           <figure className="guia-mini">
             <div className="guia-quadro">
               <MiniSim
-                paused={false}
+                paused={false} velocidade={VELOCIDADE}
                 matrix={M_PADROES[padrao]}
                 colors={4}
                 count={700}
@@ -195,7 +196,7 @@ export function Guia() {
           <figure className="guia-mini">
             <div className="guia-quadro">
               <MiniLab
-                paused={false}
+                paused={false} velocidade={VELOCIDADE}
                 empurra={empurra}
                 matrix={M_PADROES[0]}
                 colors={4}
@@ -227,7 +228,7 @@ export function Guia() {
           <figure className="guia-mini">
             <div className="guia-quadro">
               <MiniSim
-                paused={false}
+                paused={false} velocidade={VELOCIDADE}
                 colisao={colisao}
                 tamanhoReal
                 trail={0}
@@ -307,7 +308,7 @@ function BlocoInspecionar() {
         <figure className="guia-mini">
           <div className="guia-quadro">
             <MiniLab
-              paused={false}
+              paused={false} velocidade={VELOCIDADE}
               insp={insp}
               mapa={mapa}
               onSim={(s) => {

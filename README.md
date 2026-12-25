@@ -25,6 +25,7 @@ Works on desktop and mobile, in Portuguese, English, Spanish, French, German and
 - **Inspect forces:** select a particle or an area and see, on the map and in a magnifier, the force from each neighbor, the sums (by color, rules, repulsion, friction, mouse, collision) and the net force. Each layer turns on and off. The area can stay fixed on the map or follow the particles.
 - **Collision (optional):** with the switch on, particles do not overlap.
 - **Speed:** from 0.25x to 10x, in the simulator. It changes how many steps run per second, not the result. If the computer cannot reach the chosen speed, the counter shows the real one.
+- **Automatic amount:** on opening, the simulator tests the device for under a second and picks how many particles to use (up to 20,000). If it gets heavy later, it continues with fewer. Moving the particles slider turns this off.
 - **Pause** on Home and in the simulator.
 - **Settings:** particles, colors (2 to 14), radius, friction, force, trail, collision and glow.
 - **Sharing:** "Copy link" stores the rules and settings in the URL. "Save image" downloads a PNG.
@@ -125,6 +126,7 @@ src/
 ├── screens/           Inicio, Guia, Simulador (Home, How it works, Simulator)
 ├── components/        Fiacao (wiring), QuadroForcas (force table), CarrosselPresets, ForcaDistancia, MiniSim, Secao, SeletorIdioma
 ├── useSimulador.ts    GPU/CPU choice, fixed-step loop, pointer, panel actions
+├── capacidade.js      device test and automatic particle reduction
 ├── velocidade.js      pacing: steps per frame at each speed
 ├── physics.js         CPU physics (and the reference for the GPU)
 ├── render.js          WebGL renderer for the CPU engine

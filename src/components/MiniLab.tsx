@@ -114,7 +114,10 @@ export function MiniLab({ insp, mapa, empurra, dica, onSim, ...resto }: Props) {
         {...resto}
         onSim={(s) => {
           sim.current = s
-          if (insp) s.aoQuadro = () => insp.quadro(s as unknown as Fonte, s.params as unknown as Params)
+          if (insp) {
+            s.params.fixo = true
+            s.aoQuadro = () => insp.quadro(s as unknown as Fonte, s.params as unknown as Params)
+          }
           onSim?.(s)
         }}
         canvas={{

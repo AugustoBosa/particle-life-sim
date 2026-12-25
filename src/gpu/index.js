@@ -28,19 +28,23 @@ export function createGpuMotor(device, canvas, dims) {
   const resolve = ts && device.createBuffer({ size: 32, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
   const leitura = ts && device.createBuffer({ size: 32, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
   let quadro = 0, lendo = false, passosMedidos = 0, ocupada = false;
+  let ms = 0; // último quadro com passos: do envio até a GPU terminar, dividido pelos passos
   const tempos = { fisica: 0, desenho: 0, passos: 0 };
 
   return {
     tempos,
+    get ms() { return ms; },
+    reduzir: (n) => sim.reduzir(n),
     reset: (p, estado) => sim.reset(p.count, p.colors, estado),
     // false = pulado: a GPU ainda não terminou o quadro anterior (não acumula fila quando ela é mais lenta que a tela)
     frame(p, passos, forcar = false) {
       if (ocupada && !forcar) return false;
+      const t0 = performance.now();
       const medir = ts && !lendo && ++quadro % 30 === 0 && passos > 0;
       sim.step(p, passos, medir ? { querySet: qs, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 } : undefined);
       renderer.draw(p, medir ? { querySet: qs, beginningOfPassWriteIndex: 2, endOfPassWriteIndex: 3 } : undefined);
       ocupada = true;
-      device.queue.onSubmittedWorkDone().then(() => { ocupada = false; }, () => {});
+      device.queue.onSubmittedWorkDone().then(() => { ocupada = false; if (passos) ms = (performance.now() - t0) / passos; }, () => {});
       if (!medir) return true;
       lendo = true; passosMedidos = passos;
       const enc = device.createCommandEncoder();

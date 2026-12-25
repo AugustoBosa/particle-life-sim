@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState, type RefObject } from 'react'
-import { createState, randomMatrix, step } from './physics.js'
+import { createState, randomMatrix, reduzir, step } from './physics.js'
 import { createRenderer } from './render.js'
 import { createGpuMotor, iniciarGpu } from './gpu/index.js'
 import { PRESETS } from './presets.js'
@@ -7,6 +7,7 @@ import { encode, decode } from './share.js'
 import { clamp1 } from './cores'
 import { num } from './i18n'
 import { PASSO_MS, criarRitmo } from './velocidade.js'
+import { MAX_AUTO, MIN_AUTO, criarGuarda, estadoDenso, medirCapacidade, reduzido } from './capacidade.js'
 import { menosMovimento } from './movimento.js'
 import { capturarCpu } from './vetores.js'
 import { criarInspecao, type Fonte, type Vetor } from './inspecao'
@@ -29,12 +30,14 @@ export type Params = {
   velocidade: number // passos por segundo ÷ 60
   fracao: number // câmera lenta: quanto do próximo passo já passou (1 = desenha o estado atual)
   passos: number // total de passos dados
+  auto: boolean // a quantidade se ajusta à máquina
 }
 type Ponteiro = { x: number; y: number; z: number; sinal: number; raio: number }
 export type PresetNome = keyof typeof PRESETS
 export const NOMES_PRESETS = Object.keys(PRESETS) as PresetNome[]
 
 export const dims: 2 | 3 = new URLSearchParams(location.search).has('3d') ? 3 : 2
+const RAIO_PADRAO = dims === 3 ? 0.1 : 0.05
 const RAIO_PONTEIRO = dims === 3 ? 0.18 : 0.1
 // limite de partículas por motor: CPU (physics.js) e GPU (gpu/), ver docs/brainstorm.md › Física
 export const MAX_CPU = 10_000
@@ -42,7 +45,10 @@ export const MAX_GPU = 1_000_000
 
 // Motor = física + desenho. CPU: physics.js + Three.js/WebGL. GPU: gpu/ (WebGPU, posições ficam na GPU).
 type Motor = Fonte & {
-  reset(p: Params): void
+  ms: number // tempo do último quadro, por passo
+  reset(p: Params, estado?: ReturnType<typeof createState>): void
+  reduzir(n: number): void // tira as últimas partículas, sem reiniciar
+  esperar(): Promise<unknown>
   // false = quadro pulado (GPU ocupada); `forcar` desenha mesmo assim (captura de imagem)
   frame(p: Params, passos: number, forcar?: boolean): boolean | void
   passo(p: Params): void
@@ -55,11 +61,17 @@ type Motor = Fonte & {
 function motorCpu(canvas: HTMLCanvasElement): Motor {
   const renderer = createRenderer(canvas, dims)
   let estado = createState(1, 1, dims)
+  let ms = 0
   return {
-    reset: (p) => { estado = createState(p.count, p.colors, dims) },
+    get ms() { return ms },
+    reset: (p, e) => { estado = e ?? createState(p.count, p.colors, dims) },
+    reduzir: (n) => reduzir(estado, n),
+    esperar: () => new Promise((r) => setTimeout(r)), // devolve a vez ao navegador: desenhos em fila travam a tela
     frame(p, passos) {
+      const t0 = performance.now()
       for (let k = 0; k < passos; k++) step(estado, p)
       renderer.draw(estado, p)
+      if (passos) ms = (performance.now() - t0) / passos
     },
     passo: (p) => step(estado, p),
     cam: renderer.cam as unknown as Motor['cam'],
@@ -74,12 +86,43 @@ function motorCpu(canvas: HTMLCanvasElement): Motor {
 
 function paramsIniciais(): Params {
   const p: Params = {
-    count: 5000, colors: 6, rMax: dims === 3 ? 0.1 : 0.05, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
+    count: MAX_AUTO, colors: 6, rMax: RAIO_PADRAO, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
     paused: menosMovimento(), subtract: false, trail: 0, glow: true, colisao: false, matrix: randomMatrix(6), empurrar: false, pointer: null,
-    velocidade: 1, fracao: 1, passos: 0,
+    velocidade: 1, fracao: 1, passos: 0, auto: true,
   }
   // link compartilhado (#/sim?c=… ou o antigo #c=…) tem prioridade sobre a matriz aleatória
   return Object.assign(p, decode(location.hash) ?? {})
+}
+
+// quantas partículas esta máquina aguenta; medida uma vez por visita (2D ↔ 3D recarrega a página)
+async function capacidadeDaMaquina(m: Motor, p: Params, gpu: boolean) {
+  const chave = `particle-life.capacidade.${dims}.${gpu ? 'gpu' : 'cpu'}`
+  let salva = 0
+  try {
+    salva = Number(sessionStorage.getItem(chave))
+  } catch {
+    /* sem storage: mede de novo a cada abertura */
+  }
+  const salvar = (n: number) => {
+    try {
+      sessionStorage.setItem(chave, String(n))
+    } catch {
+      /* idem */
+    }
+  }
+  if (!(salva >= MIN_AUTO)) {
+    const teste: Params = { ...p, rMax: RAIO_PADRAO, colisao: false, pointer: null, fracao: 1 }
+    salva = await medirCapacidade(async (n: number, novo: boolean) => {
+      teste.count = n
+      if (novo) m.reset(teste, estadoDenso(n, p.colors, dims, teste.rMax))
+      const t0 = performance.now()
+      m.frame(teste, 1, true)
+      await m.esperar()
+      return gpu ? performance.now() - t0 : m.ms // na CPU, a espera não entra na conta
+    }, gpu ? 10_000 : 2_000, gpu ? MAX_GPU : MAX_CPU)
+    salvar(salva)
+  }
+  return { valor: salva, salvar }
 }
 
 // Simulação principal (2D ou 3D) presa a um <canvas>; usa a GPU (WebGPU) quando há, senão a CPU.
@@ -97,6 +140,8 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
   if (!ritmo.current) ritmo.current = criarRitmo()
   const aoPuxar = useRef<(sinal: number) => void>(() => {}) // teclado: 1 puxa, −1 empurra, 0 parou
   const [gpu, setGpu] = useState<boolean | null>(null) // null: ainda decidindo
+  // capacidade medida; teto: o que o ajuste automático nunca passa (um link pede a quantidade dele)
+  const cap = useRef<{ valor: number; salvar(n: number): void; teto: number }>(null)
   const [versao, atualizar] = useReducer((n: number) => n + 1, 0)
 
   useEffect(() => {
@@ -118,6 +163,13 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
         ritmo.current!.feito(passos, p.velocidade)
       }
       insp.quadro(motor.current!, p)
+      // ficou pesado (partículas amontoadas, bateria fraca…): segue com menos, sem reiniciar. Com uma seleção, espera.
+      if (passos && pesou(motor.current!.ms) && p.auto && !insp.temSelecao && p.count > MIN_AUTO) {
+        p.count = cap.current!.valor = reduzido(p.count)
+        cap.current!.salvar(p.count)
+        motor.current!.reduzir(p.count)
+        atualizar()
+      }
       if (now - desde >= 500) {
         // a máquina não alcança a velocidade escolhida: mostra a real (depois de 1 s, para não piscar)
         const real = (passosDesde * PASSO_MS) / (now - desde)
@@ -130,12 +182,19 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
       raf = requestAnimationFrame(frame)
     }
 
-    iniciarGpu().then((device) => {
+    const pesou = criarGuarda()
+    iniciarGpu().then(async (device) => {
       if (cancelado) return device?.destroy()
       // o canvas só aceita um tipo de contexto: o motor é escolhido uma vez, antes de desenhar
-      motor.current = device ? (createGpuMotor(device, cv, dims) as unknown as Motor) : motorCpu(cv)
-      if (!device) p.count = Math.min(p.count, MAX_CPU)
-      motor.current.reset(p)
+      const m = device ? (createGpuMotor(device, cv, dims) as unknown as Motor) : motorCpu(cv)
+      cv.style.visibility = 'hidden' // o teste desenha amontoados de partículas
+      const medida = await capacidadeDaMaquina(m, p, !!device)
+      cv.style.visibility = ''
+      if (cancelado) return m.dispose()
+      cap.current = { ...medida, teto: p.count }
+      p.count = Math.min(p.count, p.auto ? medida.valor : device ? MAX_GPU : MAX_CPU)
+      motor.current = m
+      m.reset(p)
       // em dev: acesso ao motor pelo console (verificação GPU × CPU, medições)
       if (import.meta.env.DEV) Object.assign(window, { __sim: { motor: motor.current, params: p } })
       setGpu(!!device)
@@ -336,9 +395,18 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
     // muda um parâmetro; quantidade e cores reiniciam as posições (cores também sorteia matriz)
     definir<K extends keyof Params>(k: K, v: Params[K]) {
       p[k] = v
+      if (k === 'count') p.auto = false // escolha da pessoa vale mais que o ajuste automático
       if (k === 'colors') p.matrix = randomMatrix(p.colors)
       if (k === 'count' || k === 'colors') acoes.reset()
       else atualizar()
+    },
+    automatico(sim: boolean) {
+      p.auto = sim
+      const c = cap.current
+      const n = c ? Math.min(c.teto, c.valor) : p.count
+      if (!sim || n === p.count) return atualizar()
+      p.count = n
+      acoes.reset()
     },
     // soma `delta` à regra i→j (limitada a −1..1)
     editar(i: number, j: number, delta: number) {
@@ -388,5 +456,5 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
     },
   }
 
-  return { params: p, acoes, versao, gpu, insp, aoPuxar }
+  return { params: p, acoes, versao, gpu, capacidade: cap.current?.valor ?? Infinity, insp, aoPuxar }
 }

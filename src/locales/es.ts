@@ -143,7 +143,6 @@ const catalogo: Record<string, string> = {
   "Show panel": "Mostrar panel",
   "Hide panel": "Ocultar panel",
   "Save image": "Guardar imagen",
-  "Above 5,000 it may run slowly.": "Por encima de 5.000 puede ir lento.",
   "Chains": "Cadenas",
   "Caterpillars": "Orugas",
   "Threads of alternating colors": "Hilos de colores alternos",
@@ -160,7 +159,6 @@ const catalogo: Record<string, string> = {
   "drag": "arrastrar",
   "right button": "botón derecho",
   "Above 10,000 the radius shrinks to keep the density: more structures, smaller ones.": "Por encima de 10.000 el radio se reduce para mantener la densidad: más estructuras, más pequeñas.",
-  "Above 50,000 it may run slowly, depending on the graphics card.": "Por encima de 50.000 puede ir lento, según la tarjeta gráfica.",
   "Too many particles in this area. Select a smaller one.": "Hay demasiadas partículas en esta área. Selecciona una más pequeña.",
   "Drag on the map to mark an area.": "Arrastra en el mapa para marcar un área.",
   "Click a particle on the map.": "Haz clic en una partícula del mapa.",
@@ -251,6 +249,9 @@ const catalogo: Record<string, string> = {
   "Click another particle, or choose Area and drag to mark a group.": "Haz clic en otra partícula, o elige Área y arrastra para marcar un grupo.",
   "Pick another": "Elegir otra",
   "Simulation to inspect": "Simulación para inspeccionar",
+  "Automatic amount": "Cantidad automática",
+  "Fits the particles to the speed of this device": "Ajusta las partículas a la velocidad de este dispositivo",
+  "Above {n} it may run slowly on this device.": "Por encima de {n} puede ir lento en este dispositivo.",
 }
 
 export default catalogo

@@ -5,8 +5,9 @@ import { MiniTabela, rotulo } from '../components/QuadroForcas'
 import { BotaoPausa } from '../components/BotaoPausa'
 import { menosMovimento } from '../movimento.js'
 import { MiniSim } from '../components/MiniSim'
+import { NOME } from '../components/CarrosselPresets'
+import { NOMES_PRESETS, type PresetNome } from '../useSimulador'
 import { PRESETS } from '../presets.js'
-import { randomMatrix } from '../physics.js'
 import { clamp1 } from '../cores'
 import { tr } from '../i18n'
 import './Inicio.css'
@@ -18,6 +19,7 @@ export function Inicio() {
   const [matriz, setMatriz] = useState<Float32Array>(() => PRESETS.lagartas(N))
   const [pausado, setPausado] = useState(menosMovimento)
   const [leitura, setLeitura] = useState('')
+  const [preset, setPreset] = useState<PresetNome>('lagartas')
 
   // cópia nova a cada edição: a MiniSim recebe a matriz nova e aplica na simulação viva
   const editar = (i: number, j: number, delta: number) => {
@@ -27,10 +29,20 @@ export function Inicio() {
     setLeitura(rotulo(i, j, nova[i * N + j], N))
   }
 
+  // sorteia entre os comportamentos prontos, sem repetir o atual
+  const sortear = () => {
+    const outros = NOMES_PRESETS.filter((n) => n !== preset)
+    const nome = outros[Math.floor(Math.random() * outros.length)]
+    setPreset(nome)
+    setMatriz(PRESETS[nome](N))
+    setLeitura(tr('Comportamento: {p}', 'Behavior: {p}', { p: NOME[nome]() }))
+  }
+
   return (
     <section className="inicio" aria-label={tr('Início', 'Home')}>
       <div className="inicio-sim" aria-hidden="true">
-        <MiniSim matrix={matriz} colors={N} count={3000} rMax={0.045} dot={1.6} trail={0.25} paused={pausado} label={tr('Simulação de fundo', 'Background simulation')} />
+        {/* key: comportamento novo começa do zero, com todas as partículas */}
+        <MiniSim key={preset} matrix={matriz} colors={N} count={3000} rMax={0.045} dot={1.6} trail={0.25} paused={pausado} label={tr('Simulação de fundo', 'Background simulation')} />
       </div>
       <div className="inicio-scrim" aria-hidden="true" />
 
@@ -62,7 +74,7 @@ export function Inicio() {
         </p>
         <div className="inicio-controles">
           <BotaoPausa pausado={pausado} aoMudar={setPausado} />
-          <button type="button" className="btn btn-fantasma" onClick={() => setMatriz(randomMatrix(N))}>
+          <button type="button" className="btn btn-fantasma" onClick={sortear}>
             <Shuffle className="ico" aria-hidden="true" />
             {tr('Sortear regras', 'Shuffle rules')}
           </button>
