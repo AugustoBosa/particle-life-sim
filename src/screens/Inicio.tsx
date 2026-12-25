@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, Shuffle } from 'lucide-react'
 import { Fiacao } from '../components/Fiacao'
 import { MiniTabela, rotulo } from '../components/QuadroForcas'
@@ -18,6 +18,10 @@ export function Inicio() {
   // Lagartas continua espalhado; Cobras vira um amontoado só em segundos, e o fundo caía de 60 para 10 FPS
   const [matriz, setMatriz] = useState<Float32Array>(() => PRESETS.lagartas(N))
   const [pausado, setPausado] = useState(menosMovimento)
+  const calmo = menosMovimento()
+  useEffect(() => {
+    if (calmo) setPausado(true)
+  }, [calmo])
   const [leitura, setLeitura] = useState('')
   const [preset, setPreset] = useState<PresetNome>('lagartas')
 

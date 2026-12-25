@@ -37,7 +37,7 @@ Works on desktop and mobile, in Portuguese, English, Spanish, French, German and
 - **Accessibility:**
   - Everything works with the keyboard alone: on the map, arrows move the crosshair, Enter pulls or selects, Shift+Enter pushes and Esc stops. In 3D, Shift+arrows rotate the camera and + − zoom.
   - Screen readers get a summary of the simulation and the result of each action.
-  - Color blind mode, higher contrast when the system asks for it, and a paused start for people who prefer less motion.
+  - A menu next to the language, on every screen, turns on color blind mode, more contrast and less motion. The last two follow the system until you choose.
   - Letter and number shortcuts can be turned off.
 
 ## How it works (technical)
@@ -110,7 +110,7 @@ The engine can take more: from 8 to 14 colors the physics time does not change (
 
 Quality is the worst of four measures: the two in the table and the same comparisons for small dots (Stone, Szafir and Setlur, 2014). With 15 colors, 7 long independent searches stopped at 98.6%. This is a search, not a mathematical proof. Up to 8 colors the palette is the original one; from 9 to 14, a separate palette (102.7%).
 
-**Color blind mode** (in Settings). Without it, the worst pair under deuteranopia keeps 5% of the separation it has in typical vision. The palettes for this mode were searched for typical vision, protanopia, deuteranopia and tritanopia at the same time (simulation from Machado et al., 2009). In the worst case they keep 102% with up to 6 colors, 86% with up to 8 and 58% with up to 14. Attraction becomes blue, repulsion becomes dashed orange, and the table shows + and −.
+**Color blind mode** (in the Accessibility menu). Without it, the worst pair under deuteranopia keeps 5% of the separation it has in typical vision. The palettes for this mode were searched for typical vision, protanopia, deuteranopia and tritanopia at the same time (simulation from Machado et al., 2009). In the worst case they keep 102% with up to 6 colors, 86% with up to 8 and 58% with up to 14. Attraction becomes blue, repulsion becomes dashed orange, and the table shows + and −.
 
 ### Interface
 

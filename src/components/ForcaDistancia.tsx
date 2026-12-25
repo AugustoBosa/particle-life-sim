@@ -63,6 +63,10 @@ export function ForcaDistancia() {
   const [caso, setCaso] = useState(0)
   const [r, setR] = useState(0.6)
   const [tocando, setTocando] = useState(() => !menosMovimento())
+  const calmo = menosMovimento()
+  useEffect(() => {
+    if (calmo) setTocando(false)
+  }, [calmo])
   const tRef = useRef(0) // ms acumulados no caso atual
 
   // roteiro: a distância oscila o tempo todo e o caso troca a cada DURACAO

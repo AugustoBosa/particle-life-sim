@@ -28,6 +28,4 @@
 @media (max-width: 600px) {
   .fd-paineis { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fd-halo { filter: none; }
-}
+:root[data-movimento] .fd-halo { filter: none; }

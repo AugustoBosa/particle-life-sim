@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Orbit } from 'lucide-react'
 import { tr } from './i18n'
+import { acesso, ouvirAcesso } from './acesso'
 import { daltonico, ouvirDaltonico } from './cores'
+import { MenuAcesso } from './components/MenuAcesso'
 import { SeletorIdioma } from './components/SeletorIdioma'
 import { Inicio } from './screens/Inicio'
 import { Guia } from './screens/Guia'
@@ -17,6 +19,7 @@ export const href = (t: Tela) => (t === 'inicio' ? '#/' : `#/${t}`)
 export function App() {
   const [tela, setTela] = useState<Tela>(() => telaDoHash(location.hash))
   useSyncExternalStore(ouvirDaltonico, () => daltonico) // trocar o modo redesenha todas as telas
+  useSyncExternalStore(ouvirAcesso, () => acesso)
 
   useEffect(() => {
     const mudou = () => {
@@ -73,6 +76,7 @@ export function App() {
           ))}
         </nav>
         <div className="nav-ferramentas">
+          <MenuAcesso />
           <SeletorIdioma />
         </div>
       </header>

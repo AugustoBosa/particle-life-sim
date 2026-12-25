@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Camera, ChevronDown, Hand, Link2, Move3d, Rotate3d, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, ScanSearch, Shuffle, StepForward } from 'lucide-react'
-import { daltonico, definirDaltonico } from '../cores'
 import { num, tr } from '../i18n'
 import { Fiacao } from '../components/Fiacao'
 import { QuadroForcas, rotulo } from '../components/QuadroForcas'
@@ -151,10 +150,14 @@ export function Simulador() {
     const ok = await acoes.compartilhar()
     avisar(ok ? tr('Link copiado', 'Link copied') : tr('Link na barra de endereço', 'Link in the address bar'))
   }
+  const calmo = menosMovimento()
   useEffect(() => {
-    if (menosMovimento()) avisar(tr('Começou pausado: seu sistema pede menos movimento', 'Started paused: your system asks for less motion'), 6000)
+    if (calmo) {
+      acoes.definir('paused', true)
+      avisar(tr('Pausado: a opção Menos movimento está ligada', 'Paused: the Less motion option is on'), 6000)
+    }
     return () => clearTimeout(timerAviso.current)
-  }, [])
+  }, [calmo])
 
   // atalhos no window; a função é trocada a cada render, então o listener lê sempre as ações atuais
   const atalho = useRef<(e: KeyboardEvent) => void>(() => {})
@@ -515,19 +518,6 @@ export function Simulador() {
                 <span>
                   {tr('Brilho', 'Glow')}
                   <small>{tr('Realça as cores na tela', 'Makes the colors stand out on screen')}</small>
-                </span>
-                <span className="trilho" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={daltonico}
-                className="chave"
-                onClick={() => definirDaltonico(!daltonico)}
-              >
-                <span>
-                  {tr('Modo daltônico', 'Color blind mode')}
-                  <small>{tr('Cores mais fáceis de diferenciar, melhor com até 6. Vale no app inteiro', 'Colors that are easier to tell apart, best with up to 6. Applies to the whole app')}</small>
                 </span>
                 <span className="trilho" aria-hidden="true" />
               </button>

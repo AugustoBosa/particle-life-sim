@@ -201,7 +201,6 @@ const catalogo: Record<string, string> = {
   "sage": "salvia",
   "brown": "marrón",
   "Color blind mode": "Modo para daltónicos",
-  "Colors that are easier to tell apart, best with up to 6. Applies to the whole app": "Colores más fáciles de distinguir, mejor con hasta 6. Vale en toda la app",
   "Skip to content": "Saltar al contenido",
   "Behavior: {p}": "Comportamiento: {p}",
   "Rules shuffled": "Reglas sorteadas",
@@ -214,7 +213,6 @@ const catalogo: Record<string, string> = {
   "Stopped": "Detenido",
   "Inspect mode on": "Modo Inspeccionar activado",
   "Inspect mode off": "Modo Inspeccionar desactivado",
-  "Started paused: your system asks for less motion": "Empezó en pausa: tu sistema pide menos movimiento",
   "Strongest rules: {r}": "Reglas más fuertes: {r}",
   "Arrows move the crosshair. Enter selects. Plus and minus change the area radius": "Las flechas mueven la mira. Enter selecciona. Más y menos cambian el radio del área",
   "Arrows move the crosshair. Enter pulls, Shift+Enter pushes, Esc stops": "Las flechas mueven la mira. Enter atrae, Mayús+Enter empuja, Esc detiene",
@@ -258,6 +256,13 @@ const catalogo: Record<string, string> = {
   "Up to {n} particles": "Hasta {n} partículas",
   "Using the processor": "Usando el procesador",
   "Using the GPU": "Usando la GPU",
+  "Accessibility": "Accesibilidad",
+  "More contrast": "Más contraste",
+  "Opaque panels and strong outlines": "Paneles opacos y contornos fuertes",
+  "Less motion": "Menos movimiento",
+  "Home and simulator start paused": "El inicio y el simulador empiezan en pausa",
+  "Paused: the Less motion option is on": "En pausa: la opción Menos movimiento está activada",
+  "Colors that are easier to tell apart, best with up to 6": "Colores más fáciles de distinguir, mejor con hasta 6",
 }
 
 export default catalogo

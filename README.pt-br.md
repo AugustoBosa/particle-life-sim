@@ -37,7 +37,7 @@ Funciona no PC e no celular, em português, inglês, espanhol, francês, alemão
 - **Acessibilidade:**
   - Tudo funciona só com o teclado: no mapa, as setas movem a mira, Enter puxa ou seleciona, Shift+Enter empurra e Esc para. No 3D, Shift+setas giram a câmera e + − aproximam.
   - O leitor de tela recebe um resumo da simulação e o resultado de cada ação.
-  - Modo daltônico, contraste maior quando o sistema pede e início pausado para quem prefere menos movimento.
+  - Um menu ao lado do idioma, em todas as telas, liga o modo daltônico, mais contraste e menos movimento. Os dois últimos seguem o sistema até você escolher.
   - Os atalhos de letras e números podem ser desligados.
 
 ## Como funciona (técnico)
@@ -110,7 +110,7 @@ O cálculo aguenta mais: de 8 para 14 cores, o tempo da física não muda (8,9 m
 
 A qualidade é a pior entre quatro medidas: as duas da tabela e as mesmas comparações para pontos pequenos (Stone, Szafir e Setlur, 2014). Com 15 cores, 7 buscas longas e independentes pararam em 98,6%. É uma busca, não uma prova matemática. Até 8 cores a paleta é a original; de 9 a 14, uma paleta própria (102,7%).
 
-**Modo daltônico** (em Ajustes). Sem ele, o pior par na deuteranopia fica com 5% da separação que tem na visão comum. As paletas do modo foram buscadas para visão comum, protanopia, deuteranopia e tritanopia ao mesmo tempo (simulação de Machado et al., 2009). No pior caso, mantêm 102% com até 6 cores, 86% com até 8 e 58% com até 14. Atrai vira azul, repele vira laranja tracejado, e a tabela mostra + e −.
+**Modo daltônico** (no menu Acessibilidade). Sem ele, o pior par na deuteranopia fica com 5% da separação que tem na visão comum. As paletas do modo foram buscadas para visão comum, protanopia, deuteranopia e tritanopia ao mesmo tempo (simulação de Machado et al., 2009). No pior caso, mantêm 102% com até 6 cores, 86% com até 8 e 58% com até 14. Atrai vira azul, repele vira laranja tracejado, e a tabela mostra + e −.
 
 ### Interface
 

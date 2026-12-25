@@ -118,6 +118,7 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
                   <MiniSim
                     matrix={matrizes[k]}
                     colors={colors}
+                    paused={menosMovimento()}
                     count={400}
                     rMax={0.13}
                     dot={1.8}

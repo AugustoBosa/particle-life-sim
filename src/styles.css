@@ -106,7 +106,11 @@ output, .num { font-variant-numeric: tabular-nums; }
   .links { order: 3; width: 100%; }
   .links a { flex: 1; text-align: center; padding: 8px 4px; font-size: 0.9rem; }
 }
-@media (prefers-contrast: more) { :root { --border: #8B949E; --border-ctl: #C9D1D9; --muted: #C9D1D9; } }
+/* menu de acessibilidade (acesso.ts): sem escolha salva, seguem o sistema */
+:root[data-contraste] { --surface: #0D1117; --surface-solid: #0D1117; --border: #8B949E; --border-ctl: #C9D1D9; --muted: #C9D1D9; --text-2: #F0F6FC; --weak: #8B949E; }
+:root[data-contraste] :is(.nav, .btn-fantasma:not([aria-pressed='true']), .inicio-caixa, .sim-contador, .sim-camera span, .carrossel-regras, .carrossel-sortear) { background: var(--bg); }
+:root[data-contraste] .inicio-scrim { background: rgba(13, 17, 23, 0.85); }
+:root[data-contraste] .trilho::after { background: var(--bg); }
 /* alto contraste do Windows: mantém as cores que carregam informação */
 @media (forced-colors: active) { input[type='range'], .trilho, .quadro-bolinha, .quadro-celula, .quadro-campo, .insp-cor { forced-color-adjust: none; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+:root[data-movimento] * { transition: none !important; animation: none !important; }

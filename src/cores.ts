@@ -58,10 +58,9 @@ export const nomeCor = (k: number, n: number) =>
         tr('branco', 'white'),
       ])[k]
 
-// regras: atrai / repele / fraca
+// regras: atrai / repele (fraca: --weak em styles.css)
 export let ATRAI: string
 export let REPELE: string
-export const FRACA = '#30363D'
 export const FUNDO = '#0D1117'
 export const ACENTO = '#8B7CF6'
 

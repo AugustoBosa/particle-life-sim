@@ -45,6 +45,7 @@ export function createCamera(canvas, dims) {
       camera.updateProjectionMatrix();
     },
     update() {
+      if (controls && menosMovimento()) controls.autoRotate = false;
       controls?.update();
       camera.updateMatrixWorld();
     },

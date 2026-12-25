@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { ATRAI, FRACA, FUNDO, REPELE, daltonico, nomeCor, paleta } from '../cores'
+import { ATRAI, FUNDO, REPELE, daltonico, nomeCor, paleta } from '../cores'
 import { num, tr } from '../i18n'
 import './Fiacao.css'
 
@@ -87,7 +87,7 @@ export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, anima
               strokeLinecap={tracejado ? 'butt' : 'round'}
               strokeDasharray={tracejado ? '0.05 0.03' : undefined}
               className={`fio${acende ? ' acende' : ''}${foco !== null && (foco === i || foco === j) ? ' quente' : ''}`}
-              stroke={fraca ? FRACA : v > 0 ? ATRAI : REPELE}
+              stroke={fraca ? 'var(--weak)' : v > 0 ? ATRAI : REPELE}
               strokeWidth={(fraca ? 1.5 : 2 + 9 * a) * fino}
               strokeOpacity={fraca ? 1 : 0.4 + 0.6 * a}
               style={acende ? ({ '--d': `${(k * 0.012).toFixed(3)}s` } as CSSProperties) : undefined}
