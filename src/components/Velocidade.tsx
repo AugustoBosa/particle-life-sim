@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react'
-import { num, tr } from '../i18n'
+import { bcp47, tr } from '../i18n'
 import { VELOCIDADES } from '../velocidade.js'
 
 // Slider com paradas de 0,25x a 10x. O valor do input é o índice da parada.
-export const vezes = (v: number) => `${num(v, 2).replace(/([.,]\d*?)0+$/, '$1').replace(/[.,]$/, '')}x`
+const vezes = (v: number) => `${v.toLocaleString(bcp47, { maximumFractionDigits: 2 })}x`
 
 export function Velocidade({ valor, aoMudar }: { valor: number; aoMudar: (v: number) => void }) {
   const ultimo = VELOCIDADES.length - 1

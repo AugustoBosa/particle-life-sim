@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { tr } from '../i18n'
-import type { Fonte, Inspecao, Vetor } from '../inspecao'
+import type { Fonte, Inspecao } from '../inspecao'
 import type { Params } from '../useSimulador'
 import { MiniSim, type MiniSimProps, type Sim2D } from './MiniSim'
 import './MiniLab.css'
@@ -18,7 +18,6 @@ export function MiniLab({ insp, mapa, empurra, dica, onSim, ...resto }: Props) {
   const miraEl = useRef<HTMLDivElement>(null)
   const gesto = useRef<{ id: number; x: number; y: number } | null>(null) // id −1: teclado
   const sinal = useRef(1)
-  const area = useRef<{ centro: Vetor; raio: number } | null>(null)
   const [dito, setDito] = useState('')
 
   const local = (e: PointerEvent) => {
@@ -33,8 +32,7 @@ export function MiniLab({ insp, mapa, empurra, dica, onSim, ...resto }: Props) {
   }
   const marcar = (x: number, y: number, raio: number) => {
     const w = sim.current!.cam.paraMundo(x, y)
-    area.current = { centro: [w.x, w.y, 0], raio }
-    insp!.selecionarArea(area.current.centro, raio)
+    insp!.selecionarArea([w.x, w.y, 0], raio)
   }
   const selecionar = (x: number, y: number) => {
     if (insp!.tipo === 'area') return marcar(x, y, RAIO_AREA)
@@ -102,10 +100,7 @@ export function MiniLab({ insp, mapa, empurra, dica, onSim, ...resto }: Props) {
     } else if (e.key === 'Escape') {
       if (insp) insp.limpar()
       else if (gesto.current?.id === -1) soltar()
-    } else if (zoom && insp?.tipo === 'area' && insp.temSelecao && area.current) {
-      area.current.raio = Math.max(0.03, Math.min(0.4, area.current.raio + zoom * 0.01))
-      insp.selecionarArea(area.current.centro, area.current.raio)
-    }
+    } else if (zoom) insp?.mudarRaio(zoom * 0.01)
   }
 
   return (

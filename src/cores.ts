@@ -1,3 +1,4 @@
+import { ler, salvar } from './guardado'
 import { tr } from './i18n'
 
 // paleta das espécies (mesma ordem em todo o app: sim, fiação, matriz, guia)
@@ -65,7 +66,6 @@ export const FUNDO = '#0D1117'
 export const ACENTO = '#8B7CF6'
 
 // Modo daltônico: vale no app inteiro, na hora, e fica salvo no navegador.
-const CHAVE = 'particle-life.daltonico'
 export let daltonico = false
 const ouvintes = new Set<() => void>()
 export const ouvirDaltonico = (f: () => void) => {
@@ -80,20 +80,10 @@ function aplicar(sim: boolean) {
 }
 export function definirDaltonico(sim: boolean) {
   aplicar(sim)
-  try {
-    localStorage.setItem(CHAVE, sim ? '1' : '0')
-  } catch {
-    /* sem storage: vale só até recarregar */
-  }
+  salvar('daltonico', sim ? '1' : '0')
   ouvintes.forEach((f) => f())
 }
-let salvo = false
-try {
-  salvo = localStorage.getItem(CHAVE) === '1'
-} catch {
-  /* sem storage: desligado */
-}
-aplicar(salvo)
+aplicar(ler('daltonico') === '1')
 
 export const legendaRegras = () =>
   daltonico

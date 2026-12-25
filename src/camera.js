@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { menosMovimento } from './movimento.js';
+import { menosMovimento } from './acesso';
 
 const CAM_INICIAL = [1.7, 1.3, 2.6]; // visão 3/4: o volume lê como cubo
 const CENTRO = new THREE.Vector3(0.5, 0.5, 0.5);
@@ -32,8 +32,8 @@ export function createCamera(canvas, dims) {
       const a = w / h;
       if (is3d) {
         // desktop: centra o cubo na área livre, à esquerda do painel de vidro
-        const r = document.querySelector('.sim-painel')?.getBoundingClientRect();
-        const ocupado = r && r.left > w / 2 ? w - r.left : 0;
+        const x = document.querySelector('.sim-painel:not(.recolhido)')?.offsetLeft ?? 0; // offsetLeft: ignora a animação
+        const ocupado = x > w / 2 ? w - x : 0;
         camera.setViewOffset(w, h, ocupado / 2, 0, w, h);
         camera.aspect = a;
         // em tela vertical, mantém o campo horizontal de 50° para o cubo caber na largura

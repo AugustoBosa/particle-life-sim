@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ATRAI, REPELE, paleta } from '../cores'
 import { num, tr } from '../i18n'
-import { menosMovimento } from '../movimento.js'
+import { menosMovimento } from '../acesso'
 import { BETA, force } from '../physics.js'
+import { BotaoPausa } from './BotaoPausa'
 import { fmt } from './Fiacao'
 import './ForcaDistancia.css'
 
@@ -172,10 +173,7 @@ export function ForcaDistancia() {
           <ChevronLeft className="ico" aria-hidden="true" />
           {tr('Anterior', 'Previous')}
         </button>
-        <button type="button" className="btn btn-fantasma" onClick={() => setTocando((t) => !t)}>
-          {tocando ? <Pause className="ico" aria-hidden="true" /> : <Play className="ico" aria-hidden="true" />}
-          {tocando ? tr('Pausar', 'Pause') : tr('Retomar', 'Resume')}
-        </button>
+        <BotaoPausa pausado={!tocando} aoMudar={(v) => setTocando(!v)} />
         <button type="button" className="btn btn-fantasma" onClick={() => trocar(1)}>
           {tr('Próximo', 'Next')}
           <ChevronRight className="ico" aria-hidden="true" />

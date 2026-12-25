@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { Box, Eye, Gauge, Keyboard, Link2, Palette, RotateCcw, Shuffle } from 'lucide-react'
+import { Chave } from '../components/Chave'
+import { NOME } from '../components/CarrosselPresets'
 import { Fiacao } from '../components/Fiacao'
 import { MiniTabela } from '../components/QuadroForcas'
 import { ForcaDistancia } from '../components/ForcaDistancia'
@@ -32,7 +34,7 @@ export function Guia() {
       nova[i * 3 + j] = clamp1(nova[i * 3 + j] + delta)
       return nova
     })
-  const nomes = [tr('Aglomerados', 'Clusters'), tr('Cobras', 'Snakes'), tr('Órbitas', 'Orbits')]
+  const nomes = [NOME.aglomerados(), NOME.cobras(), NOME.orbitas()]
   const dicas = [
     tr('Cada cor gruda na própria cor e foge das outras.', 'Each color sticks to itself and runs from the others.'),
     tr('Cada cor gruda em si e na próxima, e as filas serpenteiam.', 'Each color sticks to itself and the next, and the rows wind around.'),
@@ -219,10 +221,7 @@ export function Guia() {
               'Without collision, several particles can sit in the same place, and groups turn into blobs. With collision on, each one takes up its own space, and the pattern grows.',
             )}
           </p>
-          <button type="button" role="switch" aria-checked={colisao} className="chave" onClick={() => setColisao(!colisao)}>
-            <span>{tr('Colisão', 'Collision')}</span>
-            <span className="trilho" aria-hidden="true" />
-          </button>
+          <Chave ligada={colisao} aoMudar={() => setColisao(!colisao)} titulo={tr('Colisão', 'Collision')} />
         </div>
         <div className="guia-vis guia-vis-unico">
           <figure className="guia-mini">

@@ -1,4 +1,5 @@
 import { daltonico, paleta, FUNDO, ACENTO, ATRAI, REPELE } from './cores'
+import { lerObjeto, salvar } from './guardado'
 import { analisar, modulo } from './vetores.js'
 import type { Params } from './useSimulador'
 
@@ -41,19 +42,15 @@ const PADRAO = {
 export type Camada = keyof typeof PADRAO
 export type Leitura = { estado: 'vazio' | 'cheia' | 'ok'; alvos: number; vizinhas: number; resultante: number; vez: number }
 
-const CHAVE = 'particle-life.inspecao'
 function camadasSalvas(): Record<Camada, boolean> {
-  const c = { ...PADRAO }
-  try {
-    const v = JSON.parse(localStorage.getItem(CHAVE) ?? '{}')
-    for (const k in c) if (typeof v?.[k] === 'boolean') c[k as Camada] = v[k]
-  } catch { /* sem storage ou valor inválido: padrão */ }
+  const c = { ...PADRAO }, v = lerObjeto('inspecao')
+  for (const k of Object.keys(c) as Camada[]) if (typeof v[k] === 'boolean') c[k] = v[k]
   return c
 }
 
-// `salvar`: lê e grava as camadas escolhidas (o Guia usa as padrões e não mexe nas do simulador)
-export function criarInspecao(dims: 2 | 3, salvar = true) {
-  const camadas = salvar ? camadasSalvas() : { ...PADRAO }
+// `lembrar`: lê e grava as camadas escolhidas (o Guia usa as padrões e não mexe nas do simulador)
+export function criarInspecao(dims: 2 | 3, lembrar = true) {
+  const camadas = lembrar ? camadasSalvas() : { ...PADRAO }
   let area: { centro: Vetor; raio: number } | null = null
   let ids: number[] | null = null
   let analise: Analise | null = null, cheia = false
@@ -72,6 +69,7 @@ export function criarInspecao(dims: 2 | 3, salvar = true) {
     lupa: null as HTMLCanvasElement | null,
     aoLer: null as ((l: Leitura) => void) | null,
     get temSelecao() { return !!(ids || area) },
+    get raio() { return area?.raio },
     limpar() {
       ids = area = analise = null
       cheia = false
@@ -81,14 +79,16 @@ export function criarInspecao(dims: 2 | 3, salvar = true) {
     },
     selecionar(id: number) { insp.limpar(); ids = [id] },
     selecionarArea(centro: Vetor, raio: number) { insp.limpar(); area = { centro, raio } },
+    mudarRaio(delta: number) {
+      if (area) insp.selecionarArea(area.centro, Math.max(0.01, Math.min(0.5, area.raio + delta)))
+    },
     seguir(sim: boolean) {
       insp.segue = sim
       if (area) { ids = null; versao++ } // a próxima captura da área define quem seguir
     },
     alternar(k: Camada) {
       camadas[k] = !camadas[k]
-      if (!salvar) return
-      try { localStorage.setItem(CHAVE, JSON.stringify(camadas)) } catch { /* vale só até recarregar */ }
+      if (lembrar) salvar('inspecao', JSON.stringify(camadas))
     },
     // a cada quadro: desenha a última análise e pede a próxima quando a anterior terminou
     quadro(fonte: Fonte, p: Params) {

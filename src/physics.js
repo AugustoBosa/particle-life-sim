@@ -46,46 +46,49 @@ export function reduzir(state, n) {
   state.color = state.color.slice(0, n);
 }
 
+// Partículas ordenadas por célula: vizinhas ficam contíguas na memória (sp: xyz, z = 0 em 2D).
+// Os buffers ficam no state, reaproveitados entre passos (várias sims rodam ao mesmo tempo).
+function montarGrid(state, nome, cells) {
+  const { count, dims, pos } = state, nCells = cells ** dims;
+  let b = state[nome];
+  if (!b || b.nCells !== nCells || b.count !== count) {
+    b = state[nome] = {
+      count, nCells, cellOf: new Int32Array(count), start: new Int32Array(nCells + 1), fill: new Int32Array(nCells),
+      sorted: new Int32Array(count), sp: new Float32Array(count * 3),
+    };
+  }
+  const { cellOf, start, fill, sorted, sp } = b;
+  const cellIdx = (v) => Math.min(cells - 1, Math.floor(v * cells));
+  start.fill(0); // sp: o z de 2D nunca é escrito, fica 0 desde a criação
+  for (let i = 0; i < count; i++) {
+    const p = i * dims;
+    const cz = dims === 3 ? cellIdx(pos[p + 2]) : 0;
+    const c = (cz * cells + cellIdx(pos[p + 1])) * cells + cellIdx(pos[p]);
+    cellOf[i] = c;
+    start[c + 1]++;
+  }
+  for (let c = 0; c < nCells; c++) start[c + 1] += start[c];
+  fill.set(start.subarray(0, nCells));
+  for (let i = 0; i < count; i++) {
+    const s = fill[cellOf[i]]++;
+    sorted[s] = i;
+    for (let d = 0; d < dims; d++) sp[s * 3 + d] = pos[i * dims + d];
+  }
+  return b;
+}
+
 // ponytail: CPU single-thread, ~O(n·vizinhos). Teto medido em docs/brainstorm.md › Riscos; acima dele,
 // o caminho é WebGPU compute (fase GPU do spec), não Web Worker.
 export function step(state, params) {
   const { count, dims, pos, vel, color } = state;
   const { matrix, colors, rMax, frictionHalfLife, forceFactor, dt } = params;
 
-  // grid: célula ≥ rMax, ≥ 3 células por eixo para o wrap não visitar a mesma célula duas vezes.
+  // célula ≥ rMax, ≥ 3 células por eixo para o wrap não visitar a mesma célula duas vezes.
   // 2D usa o mesmo kernel com uma camada só em z.
-  const cells = Math.max(3, Math.floor(1 / rMax));
-  const layers = dims === 3 ? cells : 1;
-  const nCells = cells * cells * layers;
-  // buffers reaproveitados entre passos (guardados no state: várias sims rodam ao mesmo tempo)
-  let b = state._buf;
-  if (!b || b.nCells !== nCells || b.count !== count) {
-    b = state._buf = {
-      count, nCells,
-      cellOf: new Int32Array(count), start: new Int32Array(nCells + 1), fill: new Int32Array(nCells),
-      sorted: new Int32Array(count), sp: new Float32Array(count * 3), sc: new Uint8Array(count),
-    };
-  }
-  const { cellOf, start, fill, sorted, sp, sc } = b;
-  start.fill(0); // sp: o z de 2D nunca é escrito, fica 0 desde a criação
-  const cellIdx = (v) => Math.min(cells - 1, Math.floor(v * cells));
-  for (let i = 0; i < count; i++) {
-    const b = i * dims;
-    const cz = dims === 3 ? cellIdx(pos[b + 2]) : 0;
-    const c = (cz * cells + cellIdx(pos[b + 1])) * cells + cellIdx(pos[b]);
-    cellOf[i] = c;
-    start[c + 1]++;
-  }
-  for (let c = 0; c < nCells; c++) start[c + 1] += start[c];
-
-  // cópia ordenada por célula (xyz, z = 0 em 2D): vizinhos ficam contíguos na memória
-  fill.set(start.subarray(0, nCells));
-  for (let i = 0; i < count; i++) {
-    const s = fill[cellOf[i]]++;
-    sorted[s] = i;
-    for (let d = 0; d < dims; d++) sp[s * 3 + d] = pos[i * dims + d];
-    sc[s] = color[i];
-  }
+  const cells = Math.max(3, Math.floor(1 / rMax)), layers = dims === 3 ? cells : 1;
+  const b = montarGrid(state, '_buf', cells);
+  const { cellOf, start, sorted, sp } = b, sc = (b.sc ??= new Uint8Array(count));
+  for (let s = 0; s < count; s++) sc[s] = color[sorted[s]];
 
   const rMax2 = rMax * rMax, invR = 1 / rMax, k = rMax * forceFactor * dt;
   const friction = Math.pow(0.5, dt / frictionHalfLife);
@@ -170,32 +173,11 @@ export function step(state, params) {
 function colidir(state, D, dt) {
   const { count, dims, pos, vel } = state;
   const cells = Math.max(3, Math.min(dims === 3 ? 64 : 256, Math.floor(1 / (2 * D))));
-  const layers = dims === 3 ? cells : 1, nCells = cells * cells * layers;
-  let b = state._col;
-  if (!b || b.nCells !== nCells || b.count !== count) {
-    b = state._col = {
-      count, nCells, cellOf: new Int32Array(count), start: new Int32Array(nCells + 1), fill: new Int32Array(nCells),
-      sorted: new Int32Array(count), sp: new Float32Array(count * 3), corr: new Float32Array(count * 3),
-    };
-  }
-  state.contato ??= new Float32Array(count * dims);
-  const { cellOf, start, fill, sorted, sp, corr } = b, { contato } = state;
-  const cellIdx = (v) => Math.min(cells - 1, Math.floor(v * cells));
-  start.fill(0);
+  const layers = dims === 3 ? cells : 1;
+  const b = montarGrid(state, '_col', cells);
+  const { cellOf, start, sorted, sp } = b, corr = (b.corr ??= new Float32Array(count * 3));
+  const contato = (state.contato ??= new Float32Array(count * dims));
   contato.fill(0);
-  for (let i = 0; i < count; i++) {
-    const p = i * dims;
-    const c = ((dims === 3 ? cellIdx(pos[p + 2]) : 0) * cells + cellIdx(pos[p + 1])) * cells + cellIdx(pos[p]);
-    cellOf[i] = c;
-    start[c + 1]++;
-  }
-  for (let c = 0; c < nCells; c++) start[c + 1] += start[c];
-  fill.set(start.subarray(0, nCells));
-  for (let i = 0; i < count; i++) {
-    const s = fill[cellOf[i]]++;
-    sorted[s] = i;
-    for (let d = 0; d < dims; d++) sp[s * 3 + d] = pos[i * dims + d];
-  }
 
   const D2 = D * D, oz0 = dims === 3 ? -1 : 0, oz1 = -oz0;
   for (let k = 0; k < COLISAO.vezes; k++) {

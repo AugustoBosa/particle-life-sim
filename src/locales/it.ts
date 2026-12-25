@@ -6,8 +6,6 @@ const catalogo: Record<string, string> = {
   "How it works": "Come funziona",
   "Simulator": "Simulatore",
   "Main": "Principale",
-  "Back to 2D": "Torna al 2D",
-  "Open in 3D": "Apri in 3D",
   "Clusters": "Ammassi",
   "Snakes": "Serpenti",
   "Orbits": "Orbite",

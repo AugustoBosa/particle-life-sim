@@ -126,6 +126,7 @@ src/
 ├── screens/           Inicio, Guia, Simulador (Home, How it works, Simulator)
 ├── components/        Fiacao (wiring), QuadroForcas (force table), CarrosselPresets, ForcaDistancia, MiniSim, Secao, SeletorIdioma
 ├── useSimulador.ts    GPU/CPU choice, fixed-step loop, pointer, panel actions
+├── guardado.ts        preferences saved in the browser
 ├── capacidade.js      device test and automatic particle reduction
 ├── velocidade.js      pacing: steps per frame at each speed
 ├── physics.js         CPU physics (and the reference for the GPU)

@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Camera, ChevronDown, Hand, Link2, Move3d, Rotate3d, PanelRightClose, PanelRightOpen, Pause, Play, RotateCcw, ScanSearch, Shuffle, StepForward } from 'lucide-react'
 import { num, tr } from '../i18n'
-import { Fiacao } from '../components/Fiacao'
-import { QuadroForcas, rotulo } from '../components/QuadroForcas'
+import { Chave } from '../components/Chave'
+import { Fiacao, rotulo } from '../components/Fiacao'
+import { QuadroForcas } from '../components/QuadroForcas'
 import { CarrosselPresets, NOME } from '../components/CarrosselPresets'
 import { Inspecao } from '../components/Inspecao'
 import { Velocidade } from '../components/Velocidade'
 import { Secao } from '../components/Secao'
 import { MAX_CPU, MAX_GPU, NOMES_PRESETS, dims, useSimulador, type PresetNome } from '../useSimulador'
-import { menosMovimento } from '../movimento.js'
+import { menosMovimento } from '../acesso'
+import { ler, salvar } from '../guardado'
+import { PRESETS } from '../presets.js'
 import { DENSIDADE_REF, MAX_CORES } from '../physics.js'
 import './Simulador.css'
 
@@ -41,9 +44,11 @@ function Ajuste({ nome, valor, min, max, step, formato, aoMudar, aoSoltar, log }
   const [lo, hi] = [para(min), para(max)]
   const pct = ((para(mostrado) - lo) / (hi - lo)) * 100
 
-  const soltar = (v: number) => {
+  // sem rascunho nada mudou: chegar com Tab ou clicar sem arrastar não aplica o valor arredondado do slider
+  const soltar = () => {
+    if (rascunho === null) return
     setRascunho(null)
-    if (v !== valor) aoSoltar?.(v)
+    if (rascunho !== valor) aoSoltar?.(rascunho)
   }
 
   return (
@@ -68,26 +73,19 @@ function Ajuste({ nome, valor, min, max, step, formato, aoMudar, aoSoltar, log }
           if (aoSoltar) setRascunho(v)
           else aoMudar?.(v)
         }}
-        onPointerUp={(e) => aoSoltar && soltar(de(e.currentTarget.valueAsNumber))}
-        onKeyUp={(e) => aoSoltar && soltar(de(e.currentTarget.valueAsNumber))}
+        onPointerUp={soltar}
+        onKeyUp={soltar}
+        onBlur={soltar}
       />
     </label>
   )
 }
 
 // atalhos de letras e números podem disparar com comandos de voz: dá para desligar
-const CHAVE_ATALHOS = 'particle-life.atalhos'
-function atalhosSalvos() {
-  try {
-    return localStorage.getItem(CHAVE_ATALHOS) !== '0'
-  } catch {
-    return true
-  }
-}
+const atalhosSalvos = () => ler('atalhos') !== '0'
 
 export function Simulador() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  // a re-renderização vem do `versao` interno do hook a cada ação; não é preciso lê-lo aqui
   const fpsRef = useRef<HTMLElement>(null)
   const mapaRef = useRef<HTMLCanvasElement>(null) // vetores do modo Inspecionar
   const miraRef = useRef<HTMLDivElement>(null)
@@ -103,8 +101,20 @@ export function Simulador() {
   const [recolhido, setRecolhido] = useState(false) // desktop: painel escondido à direita
   const timerAviso = useRef(0)
 
-  const aplicarPreset = (nome: PresetNome, matriz?: Float32Array) => {
-    acoes.preset(nome, matriz)
+  // uma matriz por comportamento, a mesma na prévia, no clique e no atalho
+  const [cristal, setCristal] = useState<Float32Array | null>(null) // último cristal sorteado no botão
+  const matrizes = useMemo(() => {
+    const m = Object.fromEntries(NOMES_PRESETS.map((k) => [k, PRESETS[k](p.colors)])) as Record<PresetNome, Float32Array>
+    if (cristal?.length === p.colors ** 2) m.cristais = cristal
+    return m
+  }, [p.colors, cristal])
+  const sortearCristal = () => {
+    const novo = PRESETS.cristais(p.colors)
+    setCristal(novo)
+    aplicarPreset('cristais', novo)
+  }
+  const aplicarPreset = (nome: PresetNome, matriz = matrizes[nome]) => {
+    acoes.preset(matriz)
     setPresetAtual(nome)
     anunciar(tr('Comportamento: {p}', 'Behavior: {p}', { p: NOME[nome]() }))
   }
@@ -156,8 +166,9 @@ export function Simulador() {
       acoes.definir('paused', true)
       avisar(tr('Pausado: a opção Menos movimento está ligada', 'Paused: the Less motion option is on'), 6000)
     }
-    return () => clearTimeout(timerAviso.current)
   }, [calmo])
+  // no 3D, o cubo fica no centro da área livre
+  useEffect(() => void dispatchEvent(new Event('resize')), [recolhido])
 
   // atalhos no window; a função é trocada a cada render, então o listener lê sempre as ações atuais
   const atalho = useRef<(e: KeyboardEvent) => void>(() => {})
@@ -198,8 +209,6 @@ export function Simulador() {
     return () => window.removeEventListener('keydown', ouvir)
   }, [])
 
-  const dicaInspecao = tr('Selecione no mapa · Shift+arrastar puxa · Esc limpa', 'Select on the map · Shift+drag pulls · Esc clears')
-
   // resumo que o leitor de tela lê ao chegar no mapa
   const fortes = Array.from(p.matrix, (v, k) => ({ v, i: Math.floor(k / p.colors), j: k % p.colors }))
     .sort((a, b) => Math.abs(b.v) - Math.abs(a.v))
@@ -216,6 +225,19 @@ export function Simulador() {
   ]
     .filter(Boolean)
     .join('. ')
+
+  const shift = dims === 3 && 'Shift'
+  const teclas: [string, ...ReactNode[]][] = [
+    [tr('Pausar / continuar', 'Pause / resume'), tr('Espaço', 'Space')],
+    [tr('Passo', 'Step'), <span role="img" aria-label={tr('seta para a direita', 'right arrow')}>→</span>],
+    [tr('Resetar', 'Reset'), 'R'],
+    [tr('Sortear regras', 'Shuffle rules'), 'M'],
+    [tr('Puxar partículas', 'Pull particles'), shift, tr('arrastar', 'drag'), 'Enter'],
+    [tr('Empurrar partículas', 'Push particles'), shift, tr('botão direito', 'right button'), 'Shift+Enter'],
+    ...(dims === 3 ? [[tr('Girar e aproximar a câmera', 'Rotate and zoom the camera'), 'Shift+←→↑↓', '+ −'] as [string, ...ReactNode[]]] : []),
+    [tr('Inspecionar forças', 'Inspect forces'), 'I'],
+    [tr('Presets', 'Presets'), ...NOMES_PRESETS.map((_, k) => (k + 1) % 10 || '0')],
+  ]
 
   const semGpu = !('gpu' in navigator) || (usarGpu && gpu === false)
 
@@ -269,42 +291,31 @@ export function Simulador() {
       >
         {recolhido ? <PanelRightOpen className="ico" aria-hidden="true" /> : <PanelRightClose className="ico" aria-hidden="true" />}
       </button>
-      {dims === 3 ? (
-        <div className="sim-camera">
-          <button type="button" className="btn btn-fantasma sim-inspecionar" aria-pressed={insp.ativo} onClick={() => inspecionar(!insp.ativo)}>
-            <ScanSearch className="ico" aria-hidden="true" />
-            <span>{tr('Inspecionar', 'Inspect')}</span>
-          </button>
-          <span>
-            {insp.ativo
-              ? dicaInspecao
-              : p.empurrar
-                ? tr('Arraste para puxar · botão direito empurra', 'Drag to pull · right button pushes')
-                : tr('Arraste para girar · Shift+arrastar puxa · role para aproximar', 'Drag to rotate · Shift+drag pulls · scroll to zoom')}
-          </span>
-          <button
-            type="button"
-            className="btn btn-fantasma"
-            aria-pressed={p.empurrar}
-            onClick={() => acoes.definir('empurrar', !p.empurrar)}
-          >
-            {p.empurrar ? <Hand className="ico" aria-hidden="true" /> : <Rotate3d className="ico" aria-hidden="true" />}
-            <span>{p.empurrar ? tr('Empurrar', 'Push') : tr('Girar', 'Rotate')}</span>
-          </button>
-          <button type="button" className="btn btn-fantasma" onClick={() => acoes.resetarCamera()}>
-            <Move3d className="ico" aria-hidden="true" />
-            <span>{tr('Câmera', 'Camera')}</span>
-          </button>
-        </div>
-      ) : (
-        <div className="sim-camera">
-          <button type="button" className="btn btn-fantasma sim-inspecionar" aria-pressed={insp.ativo} onClick={() => inspecionar(!insp.ativo)}>
-            <ScanSearch className="ico" aria-hidden="true" />
-            <span>{tr('Inspecionar', 'Inspect')}</span>
-          </button>
-          <span>{insp.ativo ? dicaInspecao : tr('Arraste para puxar · botão direito empurra', 'Drag to pull · right button pushes')}</span>
-        </div>
-      )}
+      <div className="sim-camera">
+        <button type="button" className="btn btn-fantasma sim-inspecionar" aria-pressed={insp.ativo} onClick={() => inspecionar(!insp.ativo)}>
+          <ScanSearch className="ico" aria-hidden="true" />
+          <span>{tr('Inspecionar', 'Inspect')}</span>
+        </button>
+        <span>
+          {insp.ativo
+            ? tr('Selecione no mapa · Shift+arrastar puxa · Esc limpa', 'Select on the map · Shift+drag pulls · Esc clears')
+            : dims === 2 || p.empurrar
+              ? tr('Arraste para puxar · botão direito empurra', 'Drag to pull · right button pushes')
+              : tr('Arraste para girar · Shift+arrastar puxa · role para aproximar', 'Drag to rotate · Shift+drag pulls · scroll to zoom')}
+        </span>
+        {dims === 3 && (
+          <>
+            <button type="button" className="btn btn-fantasma" aria-pressed={p.empurrar} onClick={() => acoes.definir('empurrar', !p.empurrar)}>
+              {p.empurrar ? <Hand className="ico" aria-hidden="true" /> : <Rotate3d className="ico" aria-hidden="true" />}
+              <span>{p.empurrar ? tr('Empurrar', 'Push') : tr('Girar', 'Rotate')}</span>
+            </button>
+            <button type="button" className="btn btn-fantasma" onClick={() => acoes.resetarCamera()}>
+              <Move3d className="ico" aria-hidden="true" />
+              <span>{tr('Câmera', 'Camera')}</span>
+            </button>
+          </>
+        )}
+      </div>
       <div className={`aviso${aviso ? ' on' : ''}`} role="status" aria-live="polite">
         {aviso}
       </div>
@@ -341,29 +352,23 @@ export function Simulador() {
                 <span>{tr('Sortear', 'Shuffle')}</span>
               </button>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={usarGpu && gpu !== false}
+            <Chave
+              className="sim-gpu"
+              ligada={usarGpu && gpu !== false}
               disabled={semGpu}
-              className="chave sim-gpu"
-              onClick={() => {
+              aoMudar={() => {
                 acoes.usarGpu(!usarGpu)
                 anunciar(usarGpu ? tr('Usando o processador', 'Using the processor') : tr('Usando a GPU', 'Using the GPU'))
               }}
-            >
-              <span>
-                {tr('Usar GPU', 'Use GPU')}
-                <small>
-                  {semGpu
-                    ? tr('Indisponível: este navegador não dá acesso à placa de vídeo', 'Unavailable: this browser does not give access to the graphics card')
-                    : !usarGpu
-                      ? tr('Desligado: roda no processador, com até {n} partículas', 'Off: runs on the processor, with up to {n} particles', { n: num(MAX_CPU) })
-                      : tr('Até {n} partículas', 'Up to {n} particles', { n: num(MAX_GPU) }) + (placa && ` · ${placa[0].toUpperCase()}${placa.slice(1)}`)}
-                </small>
-              </span>
-              <span className="trilho" aria-hidden="true" />
-            </button>
+              titulo={tr('Usar GPU', 'Use GPU')}
+              dica={
+                semGpu
+                  ? tr('Indisponível: este navegador não dá acesso à placa de vídeo', 'Unavailable: this browser does not give access to the graphics card')
+                  : !usarGpu
+                    ? tr('Desligado: roda no processador, com até {n} partículas', 'Off: runs on the processor, with up to {n} particles', { n: num(MAX_CPU) })
+                    : tr('Até {n} partículas', 'Up to {n} particles', { n: num(MAX_GPU) }) + (placa && ` · ${placa[0].toUpperCase()}${placa.slice(1)}`)
+              }
+            />
             <Velocidade valor={p.velocidade} aoMudar={(v) => acoes.definir('velocidade', v)} />
             <button type="button" className="btn btn-fantasma sim-copiar" onClick={copiar}>
               <Link2 className="ico" aria-hidden="true" />
@@ -398,7 +403,7 @@ export function Simulador() {
           </Secao>
 
           <Secao chave="comportamentos" titulo={tr('Comportamentos', 'Behaviors')}>
-            <CarrosselPresets colors={p.colors} ativo={presetAtual} aplicar={aplicarPreset} />
+            <CarrosselPresets colors={p.colors} ativo={presetAtual} matrizes={matrizes} aplicar={(k) => aplicarPreset(k)} sortearCristal={sortearCristal} />
           </Secao>
 
           <Secao chave="ajustes" titulo={tr('Ajustes', 'Settings')}>
@@ -412,13 +417,13 @@ export function Simulador() {
               formato={(v) => num(v)}
               aoSoltar={(v) => acoes.definir('count', v)}
             />
-            <button type="button" role="switch" aria-checked={p.auto} className="chave sim-chave-auto" onClick={() => acoes.automatico(!p.auto)}>
-              <span>
-                {tr('Quantidade automática', 'Automatic amount')}
-                <small>{tr('Ajusta as partículas à velocidade deste aparelho', 'Fits the particles to the speed of this device')}</small>
-              </span>
-              <span className="trilho" aria-hidden="true" />
-            </button>
+            <Chave
+              className="sim-chave-auto"
+              ligada={p.auto}
+              aoMudar={() => acoes.automatico(!p.auto)}
+              titulo={tr('Quantidade automática', 'Automatic amount')}
+              dica={tr('Ajusta as partículas à velocidade deste aparelho', 'Fits the particles to the speed of this device')}
+            />
             {p.count > capacidade && (
               <p className="sim-dica">
                 {tr('Acima de {n} pode ficar lento neste aparelho.', 'Above {n} it may run slowly on this device.', { n: num(capacidade) })}
@@ -482,134 +487,45 @@ export function Simulador() {
             />
 
             <div className="sim-chaves">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={p.colisao}
-                className="chave"
-                onClick={() => acoes.definir('colisao', !p.colisao)}
-              >
-                <span>
-                  {tr('Colisão', 'Collision')}
-                  <small>{tr('As partículas não se sobrepõem; alguns padrões mudam', 'Particles do not overlap; some patterns change')}</small>
-                </span>
-                <span className="trilho" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={p.subtract}
-                className="chave"
-                onClick={() => acoes.definir('subtract', !p.subtract)}
-              >
-                <span>
-                  {tr('Toque inverte', 'Tap inverts')}
-                  <small>{tr('O clique na regra subtrai 0,2 e o toque na tela empurra', 'Clicking a rule subtracts 0.2 and touching the screen pushes')}</small>
-                </span>
-                <span className="trilho" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={p.glow}
-                className="chave"
-                onClick={() => acoes.definir('glow', !p.glow)}
-              >
-                <span>
-                  {tr('Brilho', 'Glow')}
-                  <small>{tr('Realça as cores na tela', 'Makes the colors stand out on screen')}</small>
-                </span>
-                <span className="trilho" aria-hidden="true" />
-              </button>
+              <Chave
+                ligada={p.colisao}
+                aoMudar={() => acoes.definir('colisao', !p.colisao)}
+                titulo={tr('Colisão', 'Collision')}
+                dica={tr('As partículas não se sobrepõem; alguns padrões mudam', 'Particles do not overlap; some patterns change')}
+              />
+              <Chave
+                ligada={p.subtract}
+                aoMudar={() => acoes.definir('subtract', !p.subtract)}
+                titulo={tr('Toque inverte', 'Tap inverts')}
+                dica={tr('O clique na regra subtrai 0,2 e o toque na tela empurra', 'Clicking a rule subtracts 0.2 and touching the screen pushes')}
+              />
+              <Chave
+                ligada={p.glow}
+                aoMudar={() => acoes.definir('glow', !p.glow)}
+                titulo={tr('Brilho', 'Glow')}
+                dica={tr('Realça as cores na tela', 'Makes the colors stand out on screen')}
+              />
             </div>
           </Secao>
 
           <Secao chave="atalhos" titulo={tr('Atalhos', 'Shortcuts')}>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={atalhos}
-              className="chave"
-              onClick={() => {
+            <Chave
+              ligada={atalhos}
+              aoMudar={() => {
                 setAtalhos(!atalhos)
-                try {
-                  localStorage.setItem(CHAVE_ATALHOS, atalhos ? '0' : '1')
-                } catch {
-                  /* sem storage: vale só até recarregar */
-                }
+                salvar('atalhos', atalhos ? '0' : '1')
               }}
-            >
-              <span>
-                {tr('Atalhos de letras e números', 'Letter and number shortcuts')}
-                <small>{tr('Desligue se usar comandos de voz', 'Turn off if you use voice control')}</small>
-              </span>
-              <span className="trilho" aria-hidden="true" />
-            </button>
+              titulo={tr('Atalhos de letras e números', 'Letter and number shortcuts')}
+              dica={tr('Desligue se usar comandos de voz', 'Turn off if you use voice control')}
+            />
             <p className="sim-dica">{tr('Sem mouse: chegue ao mapa com Tab e mova a mira com as setas.', 'Without a mouse: reach the map with Tab and move the crosshair with the arrows.')}</p>
             <ul className="sim-atalhos">
-              <li>
-                {tr('Pausar / continuar', 'Pause / resume')}
-                <span className="sim-teclas">
-                  <kbd>{tr('Espaço', 'Space')}</kbd>
-                </span>
-              </li>
-              <li>
-                {tr('Passo', 'Step')}
-                <span className="sim-teclas">
-                  <kbd aria-label={tr('seta para a direita', 'right arrow')}>→</kbd>
-                </span>
-              </li>
-              <li>
-                {tr('Resetar', 'Reset')}
-                <span className="sim-teclas">
-                  <kbd>R</kbd>
-                </span>
-              </li>
-              <li>
-                {tr('Sortear regras', 'Shuffle rules')}
-                <span className="sim-teclas">
-                  <kbd>M</kbd>
-                </span>
-              </li>
-              <li>
-                {tr('Puxar partículas', 'Pull particles')}
-                <span className="sim-teclas">
-                  {dims === 3 && <kbd>Shift</kbd>}
-                  <kbd>{tr('arrastar', 'drag')}</kbd>
-                  <kbd>Enter</kbd>
-                </span>
-              </li>
-              <li>
-                {tr('Empurrar partículas', 'Push particles')}
-                <span className="sim-teclas">
-                  {dims === 3 && <kbd>Shift</kbd>}
-                  <kbd>{tr('botão direito', 'right button')}</kbd>
-                  <kbd>Shift+Enter</kbd>
-                </span>
-              </li>
-              {dims === 3 && (
-                <li>
-                  {tr('Girar e aproximar a câmera', 'Rotate and zoom the camera')}
-                  <span className="sim-teclas">
-                    <kbd>Shift+←→↑↓</kbd>
-                    <kbd>+ −</kbd>
-                  </span>
+              {teclas.map(([nome, ...ks]) => (
+                <li key={nome}>
+                  {nome}
+                  <span className="sim-teclas">{ks.map((k, i) => k && <kbd key={i}>{k}</kbd>)}</span>
                 </li>
-              )}
-              <li>
-                {tr('Inspecionar forças', 'Inspect forces')}
-                <span className="sim-teclas">
-                  <kbd>I</kbd>
-                </span>
-              </li>
-              <li>
-                {tr('Presets', 'Presets')}
-                <span className="sim-teclas">
-                  {NOMES_PRESETS.slice(0, 10).map((_, k) => (
-                    <kbd key={k}>{(k + 1) % 10}</kbd>
-                  ))}
-                </span>
-              </li>
+              ))}
             </ul>
           </Secao>
         </div>

@@ -7,6 +7,7 @@ import es from './locales/es'
 import fr from './locales/fr'
 import de from './locales/de'
 import it from './locales/it'
+import { ler, salvar } from './guardado'
 
 export const IDIOMAS = [
   { codigo: 'pt', nome: 'Português', bcp47: 'pt-BR', pais: 'BR' },
@@ -20,7 +21,6 @@ export const IDIOMAS = [
 export type Idioma = (typeof IDIOMAS)[number]['codigo']
 export const CATALOGOS: Partial<Record<Idioma, Record<string, string>>> = { es, fr, de, it }
 
-const CHAVE = 'particle-life.idioma'
 const ehIdioma = (s: unknown): s is Idioma => IDIOMAS.some((i) => i.codigo === s)
 
 // salvo > idioma do navegador (só o prefixo: pt-PT→pt) > inglês, com o seletor destacado
@@ -33,26 +33,10 @@ export function detectar(salvo?: unknown, navegador: readonly string[] = []): { 
   return { idioma: 'en', naoSuportado: true }
 }
 
-function inicial() {
-  if (typeof window === 'undefined') return { idioma: 'pt' as Idioma, naoSuportado: false }
-  let salvo: unknown
-  try {
-    salvo = localStorage.getItem(CHAVE)
-  } catch {
-    /* sem storage: segue o navegador */
-  }
-  let nav: readonly string[] = []
-  try {
-    nav = navigator.languages?.length ? navigator.languages : [navigator.language]
-  } catch {
-    /* sem navigator: inglês */
-  }
-  return detectar(salvo, nav)
-}
-
-const { idioma: _idioma, naoSuportado } = inicial()
-export const idioma: Idioma = _idioma
-export const idiomaNaoSuportado = naoSuportado
+// sem window (testes em Node): português
+const inicial = typeof window === 'undefined' ? detectar('pt') : detectar(ler('idioma'), navigator.languages)
+export const idioma = inicial.idioma
+export const idiomaNaoSuportado = inicial.naoSuportado
 export const bcp47: string = IDIOMAS.find((i) => i.codigo === idioma)!.bcp47
 
 export function tr(pt: string, en: string, vars?: Record<string, string | number>): string {
@@ -61,11 +45,7 @@ export function tr(pt: string, en: string, vars?: Record<string, string | number
 }
 
 export function trocarIdioma(novo: Idioma) {
-  try {
-    localStorage.setItem(CHAVE, novo)
-  } catch {
-    /* sem storage: vale só até recarregar */
-  }
+  salvar('idioma', novo)
   location.reload()
 }
 

@@ -29,7 +29,6 @@ export function createRenderer(canvas, dims) {
   const fadeMaterial = new THREE.MeshBasicMaterial({ color: BG, transparent: true, depthTest: false, depthWrite: false });
   const fadeScene = new THREE.Scene().add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fadeMaterial));
   const fadeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
-  renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setClearColor(BG);
   const scene = new THREE.Scene();
   const cam = createCamera(canvas, dims);
@@ -70,6 +69,7 @@ export function createRenderer(canvas, dims) {
   scene.add(indicador);
 
   function resize() {
+    renderer.setPixelRatio(window.devicePixelRatio); // muda com o zoom da página
     renderer.setSize(window.innerWidth, window.innerHeight);
     cam.resize(window.innerWidth, window.innerHeight);
   }

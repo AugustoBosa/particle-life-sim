@@ -21,6 +21,8 @@ const C = 320 // centro do viewBox
 const LOOP = 58 // comprimento do laço da cor com ela mesma
 
 export const fmt = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), 2)
+export const rotulo = (i: number, j: number, v: number, n: number) =>
+  tr('{a} reage a {b}: {v}', '{a} reacts to {b}: {v}', { a: nomeCor(i, n), b: nomeCor(j, n), v: fmt(v) })
 
 export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, animate, labels = true, onInfo, className = '' }: Props) {
   const [foco, setFoco] = useState<number | null>(null)
@@ -59,8 +61,6 @@ export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, anima
     }
     return tr('{cor}: atrai {a} e repele {r} das {n} cores.', '{cor}: attracts {a} and repels {r} of the {n} colors.', { cor: nomeCor(k, n), a: pos, r: neg, n })
   }
-  const infoFio = (i: number, j: number) =>
-    tr('{a} reage a {b}: {v}', '{a} reacts to {b}: {v}', { a: nomeCor(i, n), b: nomeCor(j, n), v: fmt(M[i * n + j]) })
 
   const sair = () => {
     setFoco(null)
@@ -96,7 +96,7 @@ export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, anima
         })}
       </g>
       <g>
-        {labels && fios.map(({ i, j }) => (
+        {labels && fios.map(({ i, j, v }) => (
           <path
             key={`h${i}-${j}`}
             d={caminho(i, j)}
@@ -106,7 +106,7 @@ export function Fiacao({ matrix: M, colors: n, editable, subtract, onEdit, anima
             className={editable ? 'alvo editavel' : 'alvo'}
             onPointerEnter={() => {
               setFoco(null)
-              onInfo?.(infoFio(i, j))
+              onInfo?.(rotulo(i, j, v, n))
             }}
             onClick={() => editable && onEdit?.(i, j, subtract ? -0.2 : 0.2)}
             onContextMenu={(e) => {

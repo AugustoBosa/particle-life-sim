@@ -12,18 +12,20 @@ import { Simulador } from './screens/Simulador'
 export type Tela = 'inicio' | 'guia' | 'sim'
 
 // Rotas por hash (GitHub Pages é estático): #/ início, #/guia, #/sim. Link antigo #c=… abre o simulador.
-export const telaDoHash = (h: string): Tela =>
+const telaDoHash = (h: string): Tela =>
   h.startsWith('#/guia') ? 'guia' : h.startsWith('#/sim') || /[#&]c=/.test(h) ? 'sim' : 'inicio'
-export const href = (t: Tela) => (t === 'inicio' ? '#/' : `#/${t}`)
+const href = (t: Tela) => (t === 'inicio' ? '#/' : `#/${t}`)
 
 export function App() {
   const [tela, setTela] = useState<Tela>(() => telaDoHash(location.hash))
+  const [link, setLink] = useState(0) // link com configuração aberto nesta aba: o simulador recomeça com ela
   useSyncExternalStore(ouvirDaltonico, () => daltonico) // trocar o modo redesenha todas as telas
   useSyncExternalStore(ouvirAcesso, () => acesso)
 
   useEffect(() => {
     const mudou = () => {
       setTela(telaDoHash(location.hash))
+      if (/[?#&]c=/.test(location.hash)) setLink((n) => n + 1)
       scrollTo(0, 0)
     }
     addEventListener('hashchange', mudou)
@@ -83,7 +85,7 @@ export function App() {
       <main id="conteudo" ref={conteudo} tabIndex={-1} aria-label={links.find(([t]) => t === tela)![1]}>
         {tela === 'inicio' && <Inicio />}
         {tela === 'guia' && <Guia />}
-        {tela === 'sim' && <Simulador />}
+        {tela === 'sim' && <Simulador key={link} />}
       </main>
     </>
   )

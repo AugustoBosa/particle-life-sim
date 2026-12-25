@@ -8,11 +8,10 @@ export async function iniciarGpu() {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) return null;
     const ts = adapter.features.has('timestamp-query');
-    const device = await adapter.requestDevice({
+    return await adapter.requestDevice({
       requiredFeatures: ts ? ['timestamp-query'] : [],
       requiredLimits: { maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize, maxBufferSize: adapter.limits.maxBufferSize },
     });
-    return device;
   } catch {
     return null;
   }

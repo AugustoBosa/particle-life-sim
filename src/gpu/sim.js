@@ -228,6 +228,16 @@ fn soma(a: u32, b: u32, p: vec3f, row: u32, rMax2: f32) -> vec3f {
   if (i < u.n) { sorted[i] = vec4f(pos[i].xyz, sorted[i].w); }
 }
 
+// redução: junta no começo (em sorted, svel e smeta) quem tem id menor que sel.porId
+@compute @workgroup_size(${WG}) fn compactar(@builtin(global_invocation_id) g: vec3u) {
+  let i = g.x;
+  if (i >= u.n || (info[i] >> 4u) >= sel.porId) { return; }
+  let k = atomicAdd(&total_[0], 1u);
+  sorted[k] = pos[i];
+  svel[k] = vel[i];
+  smeta[k] = info[i];
+}
+
 fn celula(p: vec3f) -> vec3i {
   return vec3i(i32(cellIdx(p.x)), i32(cellIdx(p.y)), select(0, i32(cellIdx(p.z)), u.dims == 3u));
 }
@@ -269,6 +279,7 @@ fn celula(p: vec3f) -> vec3i {
 const USADOS = {
   limpar: [0, 5], contar: [0, 1, 4, 5], somar: [0, 5, 6], espalhar: [0, 1, 2, 3, 4, 5, 7, 8, 10], forca: [0, 1, 2, 3, 6, 7, 8, 10],
   preparar: [0, 2, 3, 8, 9, 10], colidir: [0, 1, 2, 6, 7, 9], copiar: [0, 1, 7],
+  compactar: [0, 1, 2, 3, 7, 8, 10, 11, 13],
   marcar: [0, 1, 3, 5, 11, 12, 13], coletar: [0, 1, 2, 3, 5, 9, 13, 14],
 };
 
@@ -349,8 +360,20 @@ export function createGpuSim(device, dims) {
       const r = { 0: uBuf, 1: buf.pos, 2: buf.vel, 3: buf.info, 4: buf.cellOf, 5: cnt, 6: start, 7: buf.sorted, 8: buf.svel, 9: buf.contato, 10: buf.smeta, 11: selBuf, 12: buf.ids, 13: totalBuf, 14: saida };
       grupos = Object.fromEntries(Object.keys(pipe).map((k) => [k, grupoDe(k, r)]));
     },
-    // só as `count` primeiras seguem; os buffers continuam com o tamanho antigo até o próximo reset
-    reduzir(count) { n = count; },
+    // seguem as de id < count: as partículas estão na ordem das células, e cortar o fim da lista apagaria uma faixa
+    // da tela. Os buffers continuam com o tamanho antigo até o próximo reset.
+    reduzir(count) {
+      device.queue.writeBuffer(uBuf, 0, new Uint32Array([n]));
+      device.queue.writeBuffer(selBuf, 16, new Uint32Array([count]));
+      device.queue.writeBuffer(totalBuf, 0, new Uint32Array(2));
+      const enc = device.createCommandEncoder(), pass = enc.beginComputePass();
+      rodar(pass, [['compactar', Math.ceil(n / WG)]]);
+      pass.end();
+      for (const [de, para, bytes] of [['sorted', 'pos', 16], ['svel', 'vel', 16], ['smeta', 'info', 4]]) enc.copyBufferToBuffer(buf[de], 0, buf[para], 0, count * bytes);
+      device.queue.submit([enc.finish()]);
+      n = count;
+      temContato = false; // os contatos ficaram na ordem antiga
+    },
     // `vezes` passos com os mesmos parâmetros, num só envio para a GPU; timestampWrites opcional (medição)
     step(params, vezes = 1, timestampWrites) {
       if (!vezes) return;

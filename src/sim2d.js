@@ -1,13 +1,12 @@
 // Simulação 2D leve em canvas 2D (física real de physics.js), para a tela inicial, o guia e as prévias de presets.
 // O simulador principal usa render.js (Three.js); aqui é canvas 2D para poder ter várias na mesma página.
-//   const sim = createSim(canvas, { count: 600, colors: 4, matrix, decorative: true });
-//   sim.setMatrix(m); sim.setColors(n); sim.reset(); sim.params.paused = true; sim.dispose();
+//   const sim = createSim(canvas, { count: 600, colors: 4, matrix });
+//   sim.setMatrix(m); sim.setColors(n, m); sim.params.paused = true; sim.dispose();
 import { createState, diametro, randomMatrix, reduzir, step } from './physics.js';
 import { criarGuarda, reduzido } from './capacidade.js';
 import { capturarCpu } from './vetores.js';
 import { criarRitmo } from './velocidade.js';
 import { paleta, FUNDO, ATRAI, REPELE } from './cores';
-import { menosMovimento } from './movimento.js';
 
 // tempo gasto por todas as simulações da página no último quadro (todas recebem o mesmo `now`)
 let quadroAtual = 0, soma = 0, gasto = 0;
@@ -18,7 +17,7 @@ function somar(now, ms) {
 
 export function createSim(canvas, opts = {}) {
   // props ausentes chegam como undefined do React; não podem apagar o padrão
-  const o = { count: 1500, colors: 6, dot: 1.6, trail: 0.25, alpha: 0.9 };
+  const o = { count: 1500, colors: 6, dot: 1.6, trail: 0.25 };
   for (const k in opts) if (opts[k] !== undefined) o[k] = opts[k];
   const params = {
     count: o.count, colors: o.colors, rMax: o.rMax ?? 0.06, frictionHalfLife: 0.04, forceFactor: 10, dt: 0.02,
@@ -49,7 +48,7 @@ export function createSim(canvas, opts = {}) {
     ctx.globalAlpha = 1 - o.trail;
     ctx.fillStyle = FUNDO;
     ctx.fillRect(0, 0, w, h);
-    ctx.globalAlpha = o.alpha;
+    ctx.globalAlpha = 0.9;
     ctx.globalCompositeOperation = 'lighter';
     for (let c = 0; c < params.colors; c++) {
       ctx.fillStyle = paleta(params.colors)[c];
@@ -99,8 +98,7 @@ export function createSim(canvas, opts = {}) {
     aproximar() {},
   };
 
-  // mesmo ritmo do simulador (velocidade.js); reduced-motion: decorativas começam pausadas
-  if (menosMovimento() && o.decorative) params.paused = true;
+  // mesmo ritmo do simulador (velocidade.js)
   const ritmo = criarRitmo(), pesou = criarGuarda();
   let last = performance.now(), raf = 0, drawn = null; // paleta do último desenho
   function frame(now) {
@@ -145,12 +143,8 @@ export function createSim(canvas, opts = {}) {
       }
       return i;
     },
-    reset() { state = createState(params.count, params.colors, 2); drawn = null; },
     setMatrix(m) { params.matrix = m; },
-    randomize() { params.matrix = randomMatrix(params.colors); },
-    setColors(n, m) { params.colors = n; params.matrix = m ?? randomMatrix(n); this.reset(); },
-    setCount(n) { params.count = n; this.reset(); },
-    stepOnce() { params.paused = true; step(state, params); draw(); },
+    setColors(n, m) { params.colors = n; params.matrix = m; state = createState(params.count, n, 2); drawn = null; },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); },
   };
   return sim;

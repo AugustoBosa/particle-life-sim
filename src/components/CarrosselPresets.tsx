@@ -1,7 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Shuffle } from 'lucide-react'
-import { menosMovimento } from '../movimento.js'
-import { PRESETS } from '../presets.js'
+import { menosMovimento } from '../acesso'
 import { NOMES_PRESETS, type PresetNome } from '../useSimulador'
 import { tr } from '../i18n'
 import { Fiacao } from './Fiacao'
@@ -41,14 +40,15 @@ const rolagem = () => (menosMovimento() ? 'auto' : 'smooth')
 type Props = {
   colors: number
   ativo: PresetNome | null
-  aplicar: (nome: PresetNome, matriz: Float32Array) => void
+  matrizes: Record<PresetNome, Float32Array> // a prévia e o que é aplicado são iguais
+  aplicar: (nome: PresetNome) => void
+  sortearCristal: () => void
 }
 
-export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
+export function CarrosselPresets({ colors, ativo, matrizes, aplicar, sortearCristal }: Props) {
   const trilho = useRef<HTMLDivElement>(null)
   const [borda, setBorda] = useState({ inicio: true, fim: false })
-  const [cristal, setCristal] = useState<Float32Array | null>(null) // último cristal sorteado no botão
-  const sortearCristal = tr('Sortear outro cristal', 'Shuffle another crystal')
+  const rotuloCristal = tr('Sortear outro cristal', 'Shuffle another crystal')
   const rotuloCarrossel = tr('Comportamentos prontos', 'Ready-made behaviors')
   const tipoCarrossel = tr('carrossel', 'carousel')
 
@@ -65,14 +65,6 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
     cartao.focus({ preventScroll: true })
     cartao.parentElement?.scrollIntoView({ behavior: rolagem(), inline: 'center', block: 'nearest' })
   }
-
-  // matrizes estáveis: a prévia e o que é aplicado são iguais
-  const matrizes = useMemo(() => {
-    const m = {} as Record<PresetNome, Float32Array>
-    for (const k of NOMES_PRESETS) m[k] = PRESETS[k](colors)
-    if (cristal?.length === colors ** 2) m.cristais = cristal
-    return m
-  }, [colors, cristal])
 
   const atualizarBorda = () => {
     const t = trilho.current
@@ -110,7 +102,7 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
                 className="carrossel-cartao"
                 aria-pressed={ativo === k}
                 onClick={(e) => {
-                  aplicar(k, matrizes[k])
+                  aplicar(k)
                   e.currentTarget.parentElement?.scrollIntoView({ behavior: rolagem(), inline: 'center', block: 'nearest' })
                 }}
               >
@@ -131,13 +123,9 @@ export function CarrosselPresets({ colors, ativo, aplicar }: Props) {
                 <button
                   type="button"
                   className="carrossel-sortear"
-                  aria-label={sortearCristal}
-                  title={sortearCristal}
-                  onClick={() => {
-                    const novo = PRESETS.cristais(colors)
-                    setCristal(novo)
-                    aplicar('cristais', novo)
-                  }}
+                  aria-label={rotuloCristal}
+                  title={rotuloCristal}
+                  onClick={sortearCristal}
                 >
                   <Shuffle aria-hidden="true" />
                 </button>

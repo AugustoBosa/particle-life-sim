@@ -12,23 +12,21 @@ export type MiniSimProps = {
   rMax?: number
   dot?: number
   trail?: number
-  decorative?: boolean
   paused?: boolean
   velocidade?: number
   colisao?: boolean
   tamanhoReal?: boolean // desenha cada partícula com o diâmetro da colisão
   canvas?: CanvasHTMLAttributes<HTMLCanvasElement> // eventos e papel, quando a simulação é interativa
   onSim?: (sim: Sim2D) => void
-  className?: string
   label?: string
 }
 
-export function MiniSim({ matrix, colors = 4, count = 600, rMax, dot, trail, decorative = true, paused, velocidade = 1, colisao = false, tamanhoReal, canvas, onSim, className = '', label }: MiniSimProps) {
+export function MiniSim({ matrix, colors = 4, count = 600, rMax, dot, trail, paused, velocidade = 1, colisao = false, tamanhoReal, canvas, onSim, label }: MiniSimProps) {
   const ref = useRef<HTMLCanvasElement>(null)
   const sim = useRef<Sim2D | null>(null)
 
   useEffect(() => {
-    const s = createSim(ref.current!, { count, colors, rMax, dot, trail, decorative, tamanhoReal, matrix: matrix ? Float32Array.from(matrix) : undefined })
+    const s = createSim(ref.current!, { count, colors, rMax, dot, trail, tamanhoReal, matrix: matrix ? Float32Array.from(matrix) : undefined })
     sim.current = s
     if (paused !== undefined) s.params.paused = paused
     s.params.velocidade = velocidade
@@ -52,5 +50,5 @@ export function MiniSim({ matrix, colors = 4, count = 600, rMax, dot, trail, dec
     if (sim.current) sim.current.params.colisao = colisao
   }, [colisao])
 
-  return <canvas ref={ref} className={`mini-sim ${className}`} role="img" aria-label={label} {...canvas} />
+  return <canvas ref={ref} className="mini-sim" role="img" aria-label={label} {...canvas} />
 }

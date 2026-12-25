@@ -8,7 +8,8 @@ import { clamp1 } from './cores'
 import { num } from './i18n'
 import { PASSO_MS, criarRitmo } from './velocidade.js'
 import { MAX_AUTO, MIN_AUTO, criarGuarda, estadoDenso, medirCapacidade, reduzido } from './capacidade.js'
-import { menosMovimento } from './movimento.js'
+import { menosMovimento } from './acesso'
+import { ler, salvar } from './guardado'
 import { capturarCpu } from './vetores.js'
 import { criarInspecao, type Fonte, type Vetor } from './inspecao'
 
@@ -38,14 +39,7 @@ export const NOMES_PRESETS = Object.keys(PRESETS) as PresetNome[]
 
 export const dims: 2 | 3 = new URLSearchParams(location.search).has('3d') ? 3 : 2
 // preferência do botão "Usar GPU"; sem escolha, usa a placa quando o navegador deixa
-const CHAVE_GPU = 'particle-life.gpu'
-function gpuSalva() {
-  try {
-    return localStorage.getItem(CHAVE_GPU) !== '0'
-  } catch {
-    return true
-  }
-}
+const gpuSalva = () => ler('gpu') !== '0'
 
 const RAIO_PADRAO = dims === 3 ? 0.1 : 0.05
 const RAIO_PONTEIRO = dims === 3 ? 0.18 : 0.1
@@ -101,28 +95,17 @@ function paramsIniciais(): Params {
     velocidade: 1, fracao: 1, passos: 0, auto: true,
   }
   // link compartilhado (#/sim?c=… ou o antigo #c=…) tem prioridade sobre a matriz aleatória
-  return Object.assign(p, decode(location.hash) ?? {})
+  return Object.assign(p, decode(location.hash))
 }
 
 // quantas partículas esta máquina aguenta; medida uma vez por visita (2D ↔ 3D recarrega a página)
 async function capacidadeDaMaquina(m: Motor, p: Params, gpu: boolean) {
-  const chave = `particle-life.capacidade.${dims}.${gpu ? 'gpu' : 'cpu'}`
-  let salva = 0
-  try {
-    salva = Number(sessionStorage.getItem(chave))
-  } catch {
-    /* sem storage: mede de novo a cada abertura */
-  }
-  const salvar = (n: number) => {
-    try {
-      sessionStorage.setItem(chave, String(n))
-    } catch {
-      /* idem */
-    }
-  }
-  if (!(salva >= MIN_AUTO)) {
+  const chave = `capacidade.${dims}.${gpu ? 'gpu' : 'cpu'}`
+  const guardar = (n: number) => salvar(chave, String(n), 'sessionStorage')
+  let valor = Number(ler(chave, 'sessionStorage'))
+  if (!(valor >= MIN_AUTO)) {
     const teste: Params = { ...p, rMax: RAIO_PADRAO, colisao: false, pointer: null, fracao: 1 }
-    salva = await medirCapacidade(async (n: number, novo: boolean) => {
+    valor = await medirCapacidade(async (n: number, novo: boolean) => {
       teste.count = n
       if (novo) m.reset(teste, estadoDenso(n, p.colors, dims, teste.rMax))
       const t0 = performance.now()
@@ -130,9 +113,9 @@ async function capacidadeDaMaquina(m: Motor, p: Params, gpu: boolean) {
       await m.esperar()
       return gpu ? performance.now() - t0 : m.ms // na CPU, a espera não entra na conta
     }, gpu ? 10_000 : 2_000, gpu ? MAX_GPU : MAX_CPU)
-    salvar(salva)
+    guardar(valor)
   }
-  return { valor: salva, salvar }
+  return { valor, guardar }
 }
 
 // Simulação principal (2D ou 3D) presa a um <canvas>; física e desenho na GPU (WebGPU) ou na CPU, conforme `usarGpu`.
@@ -154,8 +137,8 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
   const [gpu, setGpu] = useState<boolean | null>(null) // motor em uso; null: ainda decidindo
   const placa = useRef('') // fabricante da placa em uso
   // capacidade medida; teto: o que o ajuste automático nunca passa (um link pede a quantidade dele)
-  const cap = useRef<{ valor: number; salvar(n: number): void; teto: number }>(null)
-  const [versao, atualizar] = useReducer((n: number) => n + 1, 0)
+  const cap = useRef<{ valor: number; guardar(n: number): void; teto: number }>(null)
+  const [, atualizar] = useReducer((n: number) => n + 1, 0)
 
   useEffect(() => {
     const p = params.current
@@ -179,7 +162,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
       // ficou pesado (partículas amontoadas, bateria fraca…): segue com menos, sem reiniciar. Com uma seleção, espera.
       if (passos && pesou(motor.current!.ms) && p.auto && !insp.temSelecao && p.count > MIN_AUTO) {
         p.count = cap.current!.valor = reduzido(p.count)
-        cap.current!.salvar(p.count)
+        cap.current!.guardar(p.count)
         motor.current!.reduzir(p.count)
         atualizar()
       }
@@ -288,7 +271,6 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
     // 3D: Shift+setas giram a câmera (OrbitControls), + e − aproximam.
     const TECLADO = -2 // valor de `ativo` enquanto o teclado puxa
     const alvo = { clientX: -1, clientY: 0 }
-    let area: { centro: Vetor; raio: number } | null = null
     const apontar = (dx: number, dy: number) => {
       alvo.clientX = Math.max(0, Math.min(cv.clientWidth, alvo.clientX + dx))
       alvo.clientY = Math.max(0, Math.min(cv.clientHeight, alvo.clientY + dy))
@@ -322,8 +304,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
       if (insp.tipo === 'particula') {
         if (achado) insp.selecionar(achado.id)
       } else if (dims === 2 || achado) {
-        area = { centro: achado?.pos ?? [w.x, w.y, 0], raio: area?.raio ?? 0.1 }
-        insp.selecionarArea(area.centro, area.raio)
+        insp.selecionarArea(achado?.pos ?? [w.x, w.y, 0], insp.raio ?? 0.1)
       }
     }
     const teclar = (e: KeyboardEvent) => {
@@ -349,9 +330,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
         e.stopPropagation() // só para de puxar; não sai do modo Inspecionar
         pararTeclado()
       } else if (zoom && insp.ativo && insp.tipo === 'area') {
-        if (!area || !insp.temSelecao) return
-        area.raio = Math.max(0.01, Math.min(0.5, area.raio + zoom * 0.01))
-        insp.selecionarArea(area.centro, area.raio)
+        insp.mudarRaio(zoom * 0.01)
       } else if (zoom) motor.current.cam.aproximar(zoom > 0 ? 0.9 : 1.1)
     }
     // clicar no mapa não põe o foco do teclado nele: as setas do teclado seguem como atalho de Passo
@@ -406,8 +385,8 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
       p.matrix = randomMatrix(p.colors)
       atualizar()
     },
-    preset(nome: PresetNome, matriz?: Float32Array) {
-      p.matrix = matriz ? Float32Array.from(matriz) : PRESETS[nome](p.colors)
+    preset(matriz: Float32Array) {
+      p.matrix = Float32Array.from(matriz)
       acoes.reset()
     },
     // muda um parâmetro; quantidade e cores reiniciam as posições (cores também sorteia matriz)
@@ -420,11 +399,7 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
     },
     usarGpu(sim: boolean) {
       setUsarGpu(sim)
-      try {
-        localStorage.setItem(CHAVE_GPU, sim ? '1' : '0')
-      } catch {
-        /* sem storage: vale só até recarregar */
-      }
+      salvar('gpu', sim ? '1' : '0')
     },
     automatico(sim: boolean) {
       p.auto = sim
@@ -482,5 +457,5 @@ export function useSimulador(canvas: RefObject<HTMLCanvasElement | null>, fpsEl:
     },
   }
 
-  return { params: p, acoes, versao, gpu, usarGpu, placa: placa.current, capacidade: cap.current?.valor ?? Infinity, insp, aoPuxar }
+  return { params: p, acoes, gpu, usarGpu, placa: placa.current, capacidade: cap.current?.valor ?? Infinity, insp, aoPuxar }
 }

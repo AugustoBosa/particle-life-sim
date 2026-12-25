@@ -32,6 +32,11 @@ export async function checar() {
     }
     out.push({ dims, comPonteiro, colisao, erroPos, erroVel, maiorVel, ok: erroPos < 1e-4 && erroVel < 1e-4 });
   }
+  // redução automática: ficam as de id < 200, sem mudar de lugar
+  const antes = await motor.ler();
+  motor.reduzir(200);
+  const depois = await motor.ler();
+  out.push({ dims, reducao: true, ok: depois.pos.length === 800 && ['pos', 'vel'].every((k) => depois[k].every((v, i) => i % 4 === 3 || v === antes[k][i])) });
   motor.reset(params);
   params.paused = pausado;
   return out;

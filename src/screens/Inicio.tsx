@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Shuffle } from 'lucide-react'
-import { Fiacao } from '../components/Fiacao'
-import { MiniTabela, rotulo } from '../components/QuadroForcas'
+import { Fiacao, rotulo } from '../components/Fiacao'
+import { MiniTabela } from '../components/QuadroForcas'
 import { BotaoPausa } from '../components/BotaoPausa'
-import { menosMovimento } from '../movimento.js'
+import { menosMovimento } from '../acesso'
 import { MiniSim } from '../components/MiniSim'
 import { NOME } from '../components/CarrosselPresets'
 import { NOMES_PRESETS, type PresetNome } from '../useSimulador'
@@ -71,7 +71,7 @@ export function Inicio() {
       </div>
 
       <div className="inicio-caixa">
-        <Fiacao matrix={matriz} colors={N} editable animate onEdit={editar} onInfo={setLeitura} className="inicio-fiacao" />
+        <Fiacao matrix={matriz} colors={N} editable animate onEdit={editar} onInfo={setLeitura} />
         <MiniTabela matrix={matriz} colors={N} onEdit={editar} />
         <p className="inicio-leitura" aria-live="polite">
           {leitura || tr('Passe o cursor numa cor. Clique num fio para mudar a regra.', 'Hover over a color. Click a wire to change the rule.')}

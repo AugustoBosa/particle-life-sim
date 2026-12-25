@@ -126,6 +126,7 @@ src/
 ├── screens/           Inicio, Guia, Simulador
 ├── components/        Fiacao, QuadroForcas, CarrosselPresets, ForcaDistancia, MiniSim, Secao, SeletorIdioma
 ├── useSimulador.ts    escolha GPU/CPU, loop de passo fixo, ponteiro, ações do painel
+├── guardado.ts        preferências salvas no navegador
 ├── capacidade.js      teste do aparelho e redução automática de partículas
 ├── velocidade.js      ritmo: passos por quadro em cada velocidade
 ├── physics.js         física de CPU (e referência para a GPU)

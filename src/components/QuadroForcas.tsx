@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Maximize2, X } from 'lucide-react'
-import { ATRAI, REPELE, daltonico, legendaRegras, nomeCor, paleta } from '../cores'
+import { ATRAI, REPELE, daltonico, legendaRegras, paleta } from '../cores'
 import { num, tr } from '../i18n'
-import { fmt } from './Fiacao'
+import { rotulo } from './Fiacao'
 import './QuadroForcas.css'
 
 // Tabela N×N de regras. Compacta: só cores (verde atrai, vermelho repele, opacidade = |valor|).
@@ -15,7 +15,7 @@ type Props = {
   onFix: (i: number, j: number, valor: number) => void
 }
 
-export const fundo = (v: number) => {
+const fundo = (v: number) => {
   if (Math.abs(v) < 0.005) return undefined
   const pct = Math.round(Math.max(Math.abs(v), 0.12) * 100)
   return `color-mix(in srgb, ${v > 0 ? ATRAI : REPELE} ${pct}%, transparent)`
@@ -24,69 +24,61 @@ export const fundo = (v: number) => {
 const sinal = (v: number) => (daltonico && Math.abs(v) >= 0.005 ? <span aria-hidden="true">{v > 0 ? '+' : '−'}</span> : null)
 const classe = (v: number) => `quadro-celula${forte(v) ? ' forte' : ''}`
 const forte = (v: number) => Math.abs(v) >= 0.6
-export const rotulo = (i: number, j: number, v: number, n: number) =>
-  tr('{a} reage a {b}: {v}', '{a} reacts to {b}: {v}', { a: nomeCor(i, n), b: nomeCor(j, n), v: fmt(v) })
 
 function Bolinha({ cor, n, topo }: { cor: number; n: number; topo?: boolean }) {
   return <span className={topo ? 'quadro-bolinha topo' : 'quadro-bolinha'} style={{ background: paleta(n)[cor] }} aria-hidden="true" />
 }
 
-// Sem onEdit: só leitura, para explicar (a mesma regra da fiação, em tabela).
-// Com onEdit: células clicáveis, como no QuadroForcas (clique +0,2; botão direito ou '-' tira 0,2).
-export function MiniTabela({
-  matrix: M,
-  colors: n,
-  onEdit,
-}: {
-  matrix: ArrayLike<number>
-  colors: number
-  onEdit?: (i: number, j: number, delta: number) => void
-}) {
+// Tabela compacta. Sem onEdit: só leitura. Com onEdit: clique +0,2 (−0,2 com `subtract`); botão direito ou '-' tira 0,2.
+type GradeProps = Pick<Props, 'matrix' | 'colors' | 'subtract'> & Partial<Pick<Props, 'onEdit'>>
+function Grade({ matrix: M, colors: n, subtract, onEdit }: GradeProps) {
   const idx = Array.from({ length: n }, (_, k) => k)
   return (
-    <figure className="quadro-mini" style={{ "--n": n } as CSSProperties}>
-      <div
-        className="quadro-grade"
-        style={{ '--n': n } as CSSProperties}
-        role={onEdit ? 'group' : 'img'}
-        aria-label={tr('Tabela de regras', 'Rules table')}
-      >
-        <span />
-        {idx.map((j) => (
-          <Bolinha key={`c${j}`} cor={j} n={n} />
-        ))}
-        {idx.map((i) => (
-          <Fragment key={`l${i}`}>
-            <Bolinha cor={i} n={n} />
-            {idx.map((j) => {
-              const v = M[i * n + j]
-              if (!onEdit) return <span key={j} className={`${classe(v)} quadro-celula-ro`} style={{ background: fundo(v) }}>{sinal(v)}</span>
-              return (
-                <button
-                  key={j}
-                  type="button"
-                  className={classe(v)}
-                  style={{ background: fundo(v) }}
-                  aria-label={rotulo(i, j, v, n)}
-                  onClick={() => onEdit(i, j, 0.2)}
-                  onContextMenu={(e) => {
+    <div className="quadro-grade" style={{ '--n': n } as CSSProperties} role={onEdit ? 'group' : 'img'} aria-label={tr('Tabela de regras', 'Rules table')}>
+      <span />
+      {idx.map((j) => (
+        <Bolinha key={`c${j}`} cor={j} n={n} />
+      ))}
+      {idx.map((i) => (
+        <Fragment key={`l${i}`}>
+          <Bolinha cor={i} n={n} />
+          {idx.map((j) => {
+            const v = M[i * n + j]
+            if (!onEdit) return <span key={j} className={`${classe(v)} quadro-celula-ro`} style={{ background: fundo(v) }}>{sinal(v)}</span>
+            return (
+              <button
+                key={j}
+                type="button"
+                className={classe(v)}
+                style={{ background: fundo(v) }}
+                aria-label={rotulo(i, j, v, n)}
+                onClick={() => onEdit(i, j, subtract ? -0.2 : 0.2)}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  onEdit(i, j, -0.2)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === '-' || e.key === '−') {
                     e.preventDefault()
                     onEdit(i, j, -0.2)
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === '-' || e.key === '−') {
-                      e.preventDefault()
-                      onEdit(i, j, -0.2)
-                    }
-                  }}
-                >
-                  {sinal(v)}
-                </button>
-              )
-            })}
-          </Fragment>
-        ))}
-      </div>
+                  }
+                }}
+              >
+                {sinal(v)}
+              </button>
+            )
+          })}
+        </Fragment>
+      ))}
+    </div>
+  )
+}
+
+// a mesma regra da fiação, em tabela com legenda
+export function MiniTabela(props: GradeProps) {
+  return (
+    <figure className="quadro-mini" style={{ '--n': props.colors } as CSSProperties}>
+      <Grade {...props} />
       <figcaption>{tr('Linha reage à coluna', 'Row reacts to column')}</figcaption>
     </figure>
   )
@@ -107,42 +99,7 @@ export function QuadroForcas({ matrix: M, colors: n, subtract, onEdit, onFix }: 
 
   return (
     <div className="quadro">
-      <div className="quadro-grade" style={cabecalho} role="group" aria-label={tr('Tabela de regras', 'Rules table')}>
-        <span />
-        {colunas.map((j) => (
-          <Bolinha key={`c${j}`} cor={j} n={n} />
-        ))}
-        {colunas.map((i) => (
-          <Fragment key={`l${i}`}>
-            <Bolinha cor={i} n={n} />
-            {colunas.map((j) => {
-              const v = M[i * n + j]
-              return (
-                <button
-                  key={j}
-                  type="button"
-                  className={classe(v)}
-                  style={{ background: fundo(v) }}
-                  aria-label={rotulo(i, j, v, n)}
-                  onClick={() => onEdit(i, j, subtract ? -0.2 : 0.2)}
-                  onContextMenu={(e) => {
-                    e.preventDefault()
-                    onEdit(i, j, -0.2)
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === '-' || e.key === '−') {
-                      e.preventDefault()
-                      onEdit(i, j, -0.2)
-                    }
-                  }}
-                >
-                  {sinal(v)}
-                </button>
-              )
-            })}
-          </Fragment>
-        ))}
-      </div>
+      <Grade matrix={M} colors={n} subtract={subtract} onEdit={onEdit} />
       <div className="quadro-acoes">
         <button type="button" className="btn btn-fantasma quadro-expandir" aria-haspopup="dialog" onClick={() => setAberto(true)}>
           <Maximize2 className="ico" aria-hidden="true" />
@@ -190,7 +147,7 @@ export function QuadroForcas({ matrix: M, colors: n, subtract, onEdit, onFix }: 
                         min={-1}
                         max={1}
                         step={0.05}
-                        value={v.toFixed(2)}
+                        value={Number(v.toFixed(2))} // número, não texto: com texto o React reescreve o campo a cada tecla
                         aria-label={rotulo(i, j, v, n)}
                         onChange={(e) => {
                           const x = parseFloat(e.target.value)
